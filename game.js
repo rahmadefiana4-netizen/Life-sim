@@ -11,6 +11,9 @@ const MIN_MONEY_BOND = 65;
 const JAKARTA_UMR_MONTHLY = 5396761;
 const PART_TIME_RATIO = 0.4;
 
+// Acuan take home pay bulanan Anggota DPR RI setelah evaluasi & pemangkasan tunjangan
+const DPR_TAKE_HOME_MONTHLY = 65595730;
+
 const KONGLOMERAT_MIN_ASK = 11750000;
 const KONGLOMERAT_MAX_ASK = 32999999;
 
@@ -337,6 +340,13 @@ const JOBS = [
     minAge: 25,
     minSmart: 85,
     salary: Math.round((JAKARTA_UMR_MONTHLY * 2.8 * 12) / 1000) * 1000
+  },
+  {
+    title: "Anggota DPR",
+    isPartTime: false,
+    minAge: 25,
+    minSmart: 75,
+    salary: DPR_TAKE_HOME_MONTHLY * 12
   }
 ];
 
@@ -590,6 +600,9 @@ function ageUp() {
       state.happy -= 3;
       state.health -= 2;
       addLog("Membagi waktu kerja part-time bikin tenagamu sedikit terkuras.");
+    } else if (state.job === "Anggota DPR") {
+      state.happy -= 2;
+      addLog("Jadwal rapat komisi, kunjungan dapil, dan sorotan publik bikin waktumu padat.");
     }
   } else if (state.age >= 18) {
     state.money -= 6000000;
@@ -822,11 +835,11 @@ function openCareerModal() {
   if (!state.alive) return;
   setModalInput(false);
   const overlay = document.getElementById("modal-overlay");
-  document.getElementById("modal-title").textContent = "💼 Lowongan & Part-Time (Jakarta)";
+  document.getElementById("modal-title").textContent = "💼 Lowongan, Part-Time & DPR";
   document.getElementById("modal-desc").textContent =
     state.age < 14
       ? "Part-time baru terbuka mulai umur 14 tahun (Kasir, Waiters, Barista)."
-      : `Acuan UMR DKI Jakarta: ${formatRupiah(JAKARTA_UMR_MONTHLY)}/bln. Pilih pekerjaan sesuai umur & kecerdasan:`;
+      : `UMR DKI Jakarta: ${formatRupiah(JAKARTA_UMR_MONTHLY)}/bln • Acuan THP Anggota DPR: ${formatRupiah(DPR_TAKE_HOME_MONTHLY)}/bln.`;
   const box = document.getElementById("modal-choices");
   box.innerHTML = "";
 
@@ -845,7 +858,7 @@ function openCareerModal() {
           state.salary = job.salary;
           state.isPartTime = Boolean(job.isPartTime);
           addLog(
-            `Selamat! Kamu diterima sebagai ${job.title} (${tag}) dengan acuan UMR DKI Jakarta.`
+            `Selamat! Kamu resmi menjabat sebagai ${job.title} (${tag}).`
           );
         }
         overlay.classList.add("hidden");
@@ -892,7 +905,6 @@ function triggerDeath(reason) {
   overlay.classList.remove("hidden");
 }
 
-// Muat progres tersimpan jika ada; jika baru pertama kali main, buka menu custom karakter
 if (loadGame()) {
   renderSavedTimeline();
   updateUI();
