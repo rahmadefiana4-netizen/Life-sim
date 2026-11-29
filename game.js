@@ -3,8 +3,18 @@ const STORAGE_KEY_LEGACY = "lifesim_id_save_v1";
 
 const MALE_NAMES = ["Raka Pratama", "Dimas Saputra", "Bagas Wijaya", "Fajar Ramadhan", "Ardiansyah"];
 const FEMALE_NAMES = ["Nadia Putri", "Alya Rahma", "Salsa Maharani", "Kirana Dewi", "Zahra Amalia"];
+const CHILD_MALE_NAMES = ["Kenzo", "Alvaro", "Bima", "Reza", "Zayn"];
+const CHILD_FEMALE_NAMES = ["Kayla", "Naura", "Sora", "Mika", "Aurelia"];
 const DAD_NAMES = ["Budi Santoso", "Hendra Wijaya", "Agus Pratama", "Dedi Kurniawan", "Irwan Gunawan"];
 const MOM_NAMES = ["Siti Rahmawati", "Ratna Sari", "Wulan Anggraini", "Dewi Lestari", "Yanti Kusuma"];
+
+const PARTNER_JOBS = [
+  "Kreatif & Desainer",
+  "Dokter / Tenaga Medis",
+  "Karyawan Kantoran",
+  "Pengusaha Muda",
+  "Arsitek / Engineer"
+];
 
 const MAX_AGE = 150;
 const MIN_MONEY_BOND = 65;
@@ -17,6 +27,8 @@ const DPR_TAKE_HOME_MONTHLY = 65595730;
 
 const KONGLOMERAT_MIN_ASK = 11750000;
 const KONGLOMERAT_MAX_ASK = 32999999;
+const ADOPT_FEE_STANDARD = 5000000;
+const ADOPT_FEE_WEALTHY = 2500000;
 
 function calcPartTimeAnnualSalary(ratio = PART_TIME_RATIO) {
   return Math.round((JAKARTA_UMR_MONTHLY * ratio * 12) / 1000) * 1000;
@@ -84,6 +96,9 @@ function createLifeRecord(customName = "", customGender = "Laki-laki", customWea
     alive: true,
     causeOfDeath: "",
     logs: [],
+    partner: null,
+    children: [],
+    hadBioChildThisYear: false,
     family: {
       wealthKey: tier.key,
       wealthLabel: tier.label,
@@ -388,6 +403,8 @@ function applyLatestWealthRanges(life) {
     life.family.minAsk = tier.minAsk;
     life.family.maxAsk = tier.maxAsk;
   }
+  if (!Array.isArray(life.children)) life.children = [];
+  if (typeof life.hadBioChildThisYear !== "boolean") life.hadBioChildThisYear = false;
 }
 
 function syncActiveToStore() {
@@ -667,6 +684,9 @@ function updateUI() {
   state.looks = clamp(state.looks);
   state.family.father.bond = clamp(state.family.father.bond);
   state.family.mother.bond = clamp(state.family.mother.bond);
+  if (state.partner) {
+    state.partner.bond = clamp(state.partner.bond);
+  }
 
   document.getElementById("avatar").textContent = getAvatar();
   document.getElementById("char-name").textContent = state.name;
@@ -690,6 +710,13 @@ function ageUp() {
   state.age += 1;
   state.family.father.askedThisYear = false;
   state.family.mother.askedThisYear = false;
+  state.hadBioChildThisYear = false;
+
+  if (Array.isArray(state.children)) {
+    state.children.forEach((child) => {
+      child.age += 1;
+    });
+  }
 
   if (state.age === 6 && state.salary === 0) state.job = "Pelajar SD";
   if (state.age === 12 && state.salary === 0) state.job = "Pelajar SMP";
@@ -711,4 +738,561 @@ function ageUp() {
       state.happy -= 3;
       state.health -= 2;
       addLog("Membagi waktu kerja part-time bikin tenagamu sedikit terkuras.");
-    } else if (state.
+    } else if (state.job === "Anggota DPR") {
+      state.happy -= 2;
+      addLog("Jadwal rapat komisi, kunjungan dapil, dan sorotan publik bikin waktumu padat.");
+    }
+  } else if (state.age >= 18) {
+    state.money -= 6000000;
+    addLog("Biaya hidup tahunan menguras tabunganmu sebesar Rp 6.000.000.");
+  } else {
+    addLog("Kamu tumbuh setahun lebih dewasa bersama keluarga.");
+  }
+
+  if (state.children && state.children.length > 0 && state.age >= 18) {
+    const childCost = state.children.length * 1500000;
+    state.money -= childCost;
+    addLog(`Kebutuhan & pendidikan ${state.children.length} anak menghabiskan ${formatRupiah(childCost)} tahun ini.`);
+  }
+
+  if (state.age >= 65) {
+    [state.family.father, state.family.mother].forEach((parent) => {
+      if (parent.alive && Math.random() < 0.06) {
+        parent.alive = false;
+        state.happy -= 15;
+        addLog(`${parent.role}mu, ${parent.name}, telah berpulang di usia lanjut.`);
+      }
+    });
+  }
+
+  if (state.happy < 25) {
+    state.health -= 5;
+    addLog("Stres berkepanjangan bikin kondisi fisikmu ikut melemah.");
+  }
+
+  if (state.age > 60 && state.age <= 90) {
+    if (state.health < 55) state.health -= 3;
+  } else if (state.age > 90 && state.age <= 120) {
+    state.health -= state.health >= 70 ? 2 : 6;
+  } else if (state.age > 120) {
+    state.health -= state.health >= 80 ? 4 : 10;
+  }
+
+  if (state.health <= 0) {
+    triggerDeath(
+      state.age < 40
+        ? "Komplikasi kesehatan akibat gaya hidup kurang terjaga"
+        : "Penurunan kondisi kesehatan"
+    );
+    return;
+  }
+
+  if (state.age >= MAX_AGE) {
+    triggerDeath(`Mencapai batas umur maksimal legendaris ${MAX_AGE} tahun dengan gaya hidup terjaga`);
+    return;
+  }
+
+  const eligible = RANDOM_EVENTS.filter((e) => state.age >= e.minAge && state.age <= e.maxAge);
+  if (eligible.length > 0 && Math.random() < 0.68) {
+    const chosenEvent = pickRandom(eligible);
+    showEventModal(chosenEvent);
+  }
+
+  updateUI();
+}
+
+function showEventModal(ev) {
+  setModalInput(false);
+  const overlay = document.getElementById("modal-overlay");
+  document.getElementById("modal-title").textContent = ev.title;
+  document.getElementById("modal-desc").textContent = ev.desc;
+  const box = document.getElementById("modal-choices");
+  box.innerHTML = "";
+
+  ev.choices.forEach((choice) => {
+    const btn = document.createElement("button");
+    btn.className = "choice-btn";
+    btn.textContent = choice.text;
+    btn.onclick = () => {
+      const resultLog = choice.effect(state);
+      addLog(resultLog);
+      overlay.classList.add("hidden");
+      if (state.health <= 0) {
+        triggerDeath("Kondisi kesehatan memburuk drastis akibat pilihan/gaya hidup");
+      } else {
+        updateUI();
+      }
+    };
+    box.appendChild(btn);
+  });
+
+  overlay.classList.remove("hidden");
+}
+
+function openFamilyModal() {
+  if (!state.alive) return;
+  setModalInput(false);
+
+  const f = state.family;
+  applyLatestWealthRanges(state);
+  const father = f.father;
+  const mother = f.mother;
+
+  const overlay = document.getElementById("modal-overlay");
+  document.getElementById("modal-title").textContent = `👨‍👩‍👧 Keluarga (${f.wealthLabel})`;
+  document.getElementById("modal-desc").textContent =
+    `Jenis Kelamin Kamu: ${state.gender}\n` +
+    `Ayah: ${father.name} — ${father.job} (${father.alive ? `Kedekatan ${father.bond}%` : "Almarhum"})\n` +
+    `Ibu: ${mother.name} — ${mother.job} (${mother.alive ? `Kedekatan ${mother.bond}%` : "Almarhuma"})\n` +
+    `Syarat minta uang: kedekatan minimal ${MIN_MONEY_BOND}% (1x per tahun).`;
+
+  const box = document.getElementById("modal-choices");
+  box.innerHTML = "";
+
+  [
+    { p: father, key: "father" },
+    { p: mother, key: "mother" }
+  ].forEach(({ p }) => {
+    if (!p.alive) return;
+
+    const spendBtn = document.createElement("button");
+    spendBtn.className = "choice-btn";
+    spendBtn.textContent = `💬 Habiskan Waktu Bareng ${p.role} (${p.bond}% • +Kedekatan & +Bahagia)`;
+    spendBtn.onclick = () => {
+      p.bond = clamp(p.bond + 10);
+      state.happy = clamp(state.happy + 7);
+      addLog(
+        `Kamu ngobrol dan menghabiskan waktu berkualitas bersama ${p.role} (${p.name}). Kedekatan naik jadi ${p.bond}%.`
+      );
+      overlay.classList.add("hidden");
+      updateUI();
+    };
+    box.appendChild(spendBtn);
+
+    const askMoneyBtn = document.createElement("button");
+    askMoneyBtn.className = "choice-btn";
+    askMoneyBtn.textContent = `💸 Minta Uang ke ${p.role} (Butuh Kedekatan ≥ ${MIN_MONEY_BOND}%)`;
+    askMoneyBtn.onclick = () => {
+      if (p.askedThisYear) {
+        addLog(`Tahun ini kamu sudah meminta uang ke ${p.role} (${p.name}). Tunggu tahun depan ya!`);
+        overlay.classList.add("hidden");
+        updateUI();
+        return;
+      }
+
+      if (p.bond < MIN_MONEY_BOND) {
+        p.bond = clamp(p.bond - 5);
+        addLog(
+          `${p.role} (${p.name}) menolak memberi uang karena kedekatan kalian baru ${p.bond}% (minimal ${MIN_MONEY_BOND}%).`
+        );
+        overlay.classList.add("hidden");
+        updateUI();
+        return;
+      }
+
+      const bondCurrent = p.bond;
+      const amount = randomIntBetween(f.minAsk, f.maxAsk);
+      p.askedThisYear = true;
+      p.bond = clamp(p.bond - 3);
+      state.money += amount;
+      state.happy = clamp(state.happy + 5);
+
+      addLog(
+        `${p.role} (${p.name}) memberi uang sebesar ${formatRupiah(amount)} karena kedekatan kalian ${bondCurrent}%.`
+      );
+      overlay.classList.add("hidden");
+      updateUI();
+    };
+    box.appendChild(askMoneyBtn);
+  });
+
+  const close = document.createElement("button");
+  close.className = "choice-btn close-btn";
+  close.textContent = "Tutup";
+  close.onclick = () => overlay.classList.add("hidden");
+  box.appendChild(close);
+
+  overlay.classList.remove("hidden");
+}
+
+function generateCandidatePartner() {
+  const targetGender = state.gender === "Laki-laki" ? "Perempuan" : "Laki-laki";
+  const namePool = targetGender === "Perempuan" ? FEMALE_NAMES : MALE_NAMES;
+  const candidateName = pickRandom(namePool);
+  const candidateJob = pickRandom(PARTNER_JOBS);
+  const partnerAge = Math.max(18, state.age + randomIntBetween(-2, 3));
+  const initialBond = randomIntBetween(55, 72);
+
+  return {
+    name: candidateName,
+    gender: targetGender,
+    age: partnerAge,
+    job: candidateJob,
+    bond: initialBond,
+    married: false
+  };
+}
+
+function openPartnerModal() {
+  if (!state.alive) return;
+  setModalInput(false);
+
+  const overlay = document.getElementById("modal-overlay");
+  const box = document.getElementById("modal-choices");
+  box.innerHTML = "";
+
+  if (state.age < 18) {
+    document.getElementById("modal-title").textContent = "💞 Pasangan";
+    document.getElementById("modal-desc").textContent =
+      "Kamu baru bisa mencari pasangan saat sudah berusia minimal 18 tahun.";
+  } else if (!state.partner) {
+    document.getElementById("modal-title").textContent = "💞 Cari Pasangan";
+    document.getElementById("modal-desc").textContent =
+      "Kamu belum memiliki pasangan. Mulai cari kenalan baru untuk membangun hubungan?";
+
+    const findBtn = document.createElement("button");
+    findBtn.className = "choice-btn";
+    findBtn.textContent = "💘 Cari Pasangan Baru";
+    findBtn.onclick = () => {
+      state.partner = generateCandidatePartner();
+      addLog(
+        `Kamu bertemu dengan ${state.partner.name} (${state.partner.age} thn • ${state.partner.job}). Kedekatan awal ${state.partner.bond}%.`
+      );
+      overlay.classList.add("hidden");
+      updateUI();
+      openPartnerModal();
+    };
+    box.appendChild(findBtn);
+  } else {
+    const p = state.partner;
+    const statusLabel = p.married ? "Pasangan Sah (Menikah)" : "Pacar / PDKT";
+    document.getElementById("modal-title").textContent = `💞 ${p.name} (${statusLabel})`;
+    document.getElementById("modal-desc").textContent =
+      `Umur: ${p.age} tahun • Profesi: ${p.job}\nKedekatan: ${p.bond}%`;
+
+    const dateBtn = document.createElement("button");
+    dateBtn.className = "choice-btn";
+    dateBtn.textContent = `🥂 Kencan / Habiskan Waktu Bareng (${p.bond}% • +10 Kedekatan & +8 Bahagia)`;
+    dateBtn.onclick = () => {
+      p.bond = clamp(p.bond + 10);
+      state.happy = clamp(state.happy + 8);
+      addLog(
+        `Kamu menghabiskan waktu manis bersama ${p.name}. Kedekatan meningkat menjadi ${p.bond}%.`
+      );
+      overlay.classList.add("hidden");
+      updateUI();
+    };
+    box.appendChild(dateBtn);
+
+    if (!p.married) {
+      const marryBtn = document.createElement("button");
+      marryBtn.className = "choice-btn";
+      marryBtn.textContent = "💍 Menikah (Butuh Kedekatan ≥ 75%)";
+      marryBtn.onclick = () => {
+        if (p.bond < 75) {
+          addLog(`Kedekatanmu dengan ${p.name} baru ${p.bond}%. Ajak kencan dulu sampai minimal 75% untuk menikah.`);
+        } else {
+          p.married = true;
+          state.happy = clamp(state.happy + 18);
+          addLog(`Selamat! Kamu resmi menikah dengan ${p.name}! Kini kalian bisa punya anak bersama.`);
+        }
+        overlay.classList.add("hidden");
+        updateUI();
+      };
+      box.appendChild(marryBtn);
+
+      const breakBtn = document.createElement("button");
+      breakBtn.className = "choice-btn";
+      breakBtn.textContent = "💔 Cari Pasangan Lain";
+      breakBtn.onclick = () => {
+        const oldName = p.name;
+        state.partner = generateCandidatePartner();
+        addLog(
+          `Kamu berpisah baik-baik dengan ${oldName} dan mulai dekat dengan ${state.partner.name} (${state.partner.job}).`
+        );
+        overlay.classList.add("hidden");
+        updateUI();
+      };
+      box.appendChild(breakBtn);
+    }
+  }
+
+  const close = document.createElement("button");
+  close.className = "choice-btn close-btn";
+  close.textContent = "Tutup";
+  close.onclick = () => overlay.classList.add("hidden");
+  box.appendChild(close);
+
+  overlay.classList.remove("hidden");
+}
+
+function getAdoptionFee() {
+  const w = state.family && state.family.wealthKey;
+  if (w === "konglomerat" || w === "kaya") return ADOPT_FEE_WEALTHY;
+  return ADOPT_FEE_STANDARD;
+}
+
+function createChildObject(isAdopted) {
+  const childGender = Math.random() < 0.5 ? "Laki-laki" : "Perempuan";
+  const childFirstName = pickRandom(childGender === "Perempuan" ? CHILD_FEMALE_NAMES : CHILD_MALE_NAMES);
+  const surname = state.name.split(" ")[0] || "Pratama";
+
+  return {
+    id: `child_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+    name: `${childFirstName} ${surname}`,
+    gender: childGender,
+    age: 0,
+    adopted: Boolean(isAdopted),
+    bond: 85
+  };
+}
+
+function openChildrenModal() {
+  if (!state.alive) return;
+  setModalInput(false);
+  applyLatestWealthRanges(state);
+
+  const overlay = document.getElementById("modal-overlay");
+  const box = document.getElementById("modal-choices");
+  box.innerHTML = "";
+
+  const adoptFee = getAdoptionFee();
+  const childSummary =
+    state.children.length === 0
+      ? "Belum memiliki anak."
+      : state.children
+          .map(
+            (c) =>
+              `• ${c.name} (${c.gender === "Perempuan" ? "P" : "L"}, Umur ${c.age} thn${c.adopted ? " • Adopsi" : ""})`
+          )
+          .join("\n");
+
+  document.getElementById("modal-title").textContent = `👶 Anak & Keluarga (${state.children.length})`;
+  document.getElementById("modal-desc").textContent = `${childSummary}`;
+
+  if (state.age >= 20) {
+    const bioBtn = document.createElement("button");
+    bioBtn.className = "choice-btn";
+    bioBtn.textContent = "🍼 Punya Anak Bareng Pasangan (Harus Menikah & Kedekatan ≥ 70%)";
+    bioBtn.onclick = () => {
+      if (!state.partner || !state.partner.married) {
+        addLog("Kamu harus sudah menikah di menu Pasangan sebelum punya anak biologis.");
+      } else if (state.partner.bond < 70) {
+        addLog(`Kedekatan dengan ${state.partner.name} baru ${state.partner.bond}% (minimal 70% untuk punya anak).`);
+      } else if (state.hadBioChildThisYear) {
+        addLog("Tahun ini kamu sudah dikaruniai anak. Coba lagi tahun depan ya!");
+      } else {
+        const baby = createChildObject(false);
+        state.children.push(baby);
+        state.hadBioChildThisYear = true;
+        state.happy = clamp(state.happy + 16);
+        addLog(
+          `Selamat! Kamu dan ${state.partner.name} dikaruniai anak ${baby.gender.toLowerCase()} bernama ${baby.name}!`
+        );
+      }
+      overlay.classList.add("hidden");
+      updateUI();
+    };
+    box.appendChild(bioBtn);
+  }
+
+  if (state.age >= 21) {
+    const adoptBtn = document.createElement("button");
+    adoptBtn.className = "choice-btn";
+    adoptBtn.textContent = `🏡 Adopsi Anak (${formatRupiah(adoptFee)})`;
+    adoptBtn.onclick = () => {
+      if (state.partner && state.partner.bond < 60) {
+        addLog(`Kedekatan dengan pasanganmu baru ${state.partner.bond}% (minimal 60% untuk mengadopsi anak).`);
+      } else if (state.money < adoptFee) {
+        addLog(`Saldomu belum cukup untuk biaya adopsi sebesar ${formatRupiah(adoptFee)}.`);
+      } else {
+        state.money -= adoptFee;
+        const adoptedChild = createChildObject(true);
+        state.children.push(adoptedChild);
+        state.happy = clamp(state.happy + 14);
+        addLog(
+          `Kamu resmi mengadopsi anak ${adoptedChild.gender.toLowerCase()} bernama ${adoptedChild.name} dengan biaya ${formatRupiah(adoptFee)}.`
+        );
+      }
+      overlay.classList.add("hidden");
+      updateUI();
+    };
+    box.appendChild(adoptBtn);
+  } else {
+    const infoBtn = document.createElement("button");
+    infoBtn.className = "choice-btn close-btn";
+    infoBtn.textContent = "Punya anak / adopsi terbuka mulai umur 20–21 tahun";
+    infoBtn.disabled = true;
+    box.appendChild(infoBtn);
+  }
+
+  if (state.children.length > 0) {
+    const playBtn = document.createElement("button");
+    playBtn.className = "choice-btn";
+    playBtn.textContent = "🧸 Ajak Anak Main & Belajar (+8 Kebahagiaan • +2 Kecerdasan)";
+    playBtn.onclick = () => {
+      state.happy = clamp(state.happy + 8);
+      state.smart = clamp(state.smart + 2);
+      state.children.forEach((c) => {
+        c.bond = clamp(c.bond + 6);
+      });
+      addLog("Kamu meluangkan waktu bermain dan belajar bersama anak-anak di rumah. Suasana hangat banget!");
+      overlay.classList.add("hidden");
+      updateUI();
+    };
+    box.appendChild(playBtn);
+  }
+
+  const close = document.createElement("button");
+  close.className = "choice-btn close-btn";
+  close.textContent = "Tutup";
+  close.onclick = () => overlay.classList.add("hidden");
+  box.appendChild(close);
+
+  overlay.classList.remove("hidden");
+}
+
+function openActivityModal() {
+  if (!state.alive) return;
+  setModalInput(false);
+  const overlay = document.getElementById("modal-overlay");
+  document.getElementById("modal-title").textContent = "⚡ Aktivitas";
+  document.getElementById("modal-desc").textContent = "Pilih kegiatan untuk membentuk gaya hidup & statusmu:";
+  const box = document.getElementById("modal-choices");
+  box.innerHTML = "";
+
+  const activities = [
+    {
+      label: "🏃 Olahraga & Pola Makan Sehat (Gratis • +Kesehatan)",
+      run: () => {
+        state.health += 8;
+        state.looks += 3;
+        addLog("Kamu rutin olahraga & jaga pola makan. Tubuh terasa jauh lebih bugar!");
+      }
+    },
+    {
+      label: "📚 Baca Buku & Belajar Skill (Gratis • +Kecerdasan)",
+      run: () => {
+        state.smart += 8;
+        state.happy -= 2;
+        addLog("Kamu menghabiskan waktu belajar hal baru.");
+      }
+    },
+    {
+      label: "☕ Nongkrong & Healing (Rp 100.000 • +Kebahagiaan)",
+      run: () => {
+        if (state.money < 100000) {
+          addLog("Uangmu tidak cukup buat nongkrong.");
+          return;
+        }
+        state.money -= 100000;
+        state.happy += 12;
+        addLog("Kamu healing sejenak melepas penat. Mood naik drastis!");
+      }
+    }
+  ];
+
+  activities.forEach((act) => {
+    const btn = document.createElement("button");
+    btn.className = "choice-btn";
+    btn.textContent = act.label;
+    btn.onclick = () => {
+      act.run();
+      overlay.classList.add("hidden");
+      updateUI();
+    };
+    box.appendChild(btn);
+  });
+
+  const close = document.createElement("button");
+  close.className = "choice-btn close-btn";
+  close.textContent = "Tutup";
+  close.onclick = () => overlay.classList.add("hidden");
+  box.appendChild(close);
+
+  overlay.classList.remove("hidden");
+}
+
+function openCareerModal() {
+  if (!state.alive) return;
+  setModalInput(false);
+  const overlay = document.getElementById("modal-overlay");
+  document.getElementById("modal-title").textContent = "💼 Lowongan, Part-Time & DPR";
+  document.getElementById("modal-desc").textContent =
+    state.age < 14
+      ? "Part-time baru terbuka mulai umur 14 tahun (Kasir, Waiters, Barista)."
+      : `UMR DKI Jakarta: ${formatRupiah(JAKARTA_UMR_MONTHLY)}/bln • Acuan THP Anggota DPR: ${formatRupiah(DPR_TAKE_HOME_MONTHLY)}/bln.`;
+  const box = document.getElementById("modal-choices");
+  box.innerHTML = "";
+
+  if (state.age >= 14) {
+    JOBS.forEach((job) => {
+      const estMonthly = Math.round(job.salary / 12);
+      const tag = job.isPartTime ? "Part-Time" : "Full-Time";
+      const btn = document.createElement("button");
+      btn.className = "choice-btn";
+      btn.textContent = `${job.title} [${tag}] (~${formatRupiah(estMonthly)}/bln • Min. ${job.minAge}thn & Cerdas ${job.minSmart}%)`;
+      btn.onclick = () => {
+        if (state.age < job.minAge || state.smart < job.minSmart) {
+          addLog(`Lamaranmu sebagai ${job.title} ditolak karena belum memenuhi syarat umur/kecerdasan.`);
+        } else {
+          state.job = job.title;
+          state.salary = job.salary;
+          state.isPartTime = Boolean(job.isPartTime);
+          addLog(
+            `Selamat! Kamu resmi menjabat sebagai ${job.title} (${tag}).`
+          );
+        }
+        overlay.classList.add("hidden");
+        updateUI();
+      };
+      box.appendChild(btn);
+    });
+  }
+
+  const close = document.createElement("button");
+  close.className = "choice-btn close-btn";
+  close.textContent = "Tutup";
+  close.onclick = () => overlay.classList.add("hidden");
+  box.appendChild(close);
+
+  overlay.classList.remove("hidden");
+}
+
+function triggerDeath(reason) {
+  state.alive = false;
+  state.health = 0;
+  state.causeOfDeath = reason;
+  updateUI();
+  addLog(
+    `RIP ${state.name}. Berpulang pada umur ${state.age} tahun (${reason}). Saldo akhir: ${formatRupiah(state.money)}.`
+  );
+
+  setModalInput(false);
+  const overlay = document.getElementById("modal-overlay");
+  document.getElementById("modal-title").textContent = "🪦 Akhir Perjalanan";
+  document.getElementById("modal-desc").textContent =
+    `${state.name} (${state.gender}) berpulang di usia ${state.age}/${MAX_AGE} tahun.\nPenyebab: ${reason}.\nPekerjaan terakhir: ${state.job} • Saldo: ${formatRupiah(state.money)}.`;
+  const box = document.getElementById("modal-choices");
+  box.innerHTML = "";
+
+  const restartBtn = document.createElement("button");
+  restartBtn.className = "choice-btn";
+  restartBtn.textContent = "➕ Tambah Kehidupan Baru";
+  restartBtn.onclick = () => {
+    overlay.classList.add("hidden");
+    openNamePrompt(false);
+  };
+  box.appendChild(restartBtn);
+  overlay.classList.remove("hidden");
+}
+
+if (loadGame()) {
+  renderSavedTimeline();
+  updateUI();
+} else {
+  saveGame();
+  renderSavedTimeline();
+  updateUI();
+  openNamePrompt(true);
+}
