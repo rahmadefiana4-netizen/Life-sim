@@ -1,3 +1,5 @@
+const STORAGE_KEY = "lifesim_id_save_v1";
+
 const MALE_NAMES = ["Raka Pratama", "Dimas Saputra", "Bagas Wijaya", "Fajar Ramadhan", "Ardiansyah"];
 const FEMALE_NAMES = ["Nadia Putri", "Alya Rahma", "Salsa Maharani", "Kirana Dewi", "Zahra Amalia"];
 const DAD_NAMES = ["Budi Santoso", "Hendra Wijaya", "Agus Pratama", "Dedi Kurniawan", "Irwan Gunawan"];
@@ -45,7 +47,7 @@ const WEALTH_TIERS = {
     key: "konglomerat",
     label: "Pejabat Konglomerat",
     dadJob: "Pejabat Tinggi & Konglomerat Holding",
-    momJob: " Komisaris Utama & Sosialita Konglomerat",
+    momJob: "Komisaris Utama & Sosialita Konglomerat",
     minAsk: KONGLOMERAT_MIN_ASK,
     maxAsk: KONGLOMERAT_MAX_ASK
   }
@@ -338,6 +340,42 @@ const JOBS = [
   }
 ];
 
+function saveGame() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  } catch (err) {
+    console.warn("Gagal menyimpan progres ke localStorage:", err);
+  }
+}
+
+function loadGame() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return false;
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object" || !parsed.name || !parsed.family) {
+      return false;
+    }
+    state = parsed;
+    return true;
+  } catch (err) {
+    console.warn("Gagal memuat progres dari localStorage:", err);
+    return false;
+  }
+}
+
+function renderSavedTimeline() {
+  const timeline = document.getElementById("timeline");
+  timeline.innerHTML = "";
+  (state.logs || []).forEach((item) => {
+    const entry = document.createElement("div");
+    entry.className = "log-entry";
+    entry.innerHTML = `<div class="log-age">Umur ${item.age} Tahun</div><div>${item.text}</div>`;
+    timeline.appendChild(entry);
+  });
+  timeline.scrollTop = timeline.scrollHeight;
+}
+
 function formatRupiah(num) {
   return "Rp " + Math.max(0, Math.floor(num)).toLocaleString("id-ID");
 }
@@ -417,6 +455,33 @@ function startNewLife(customName = "", customGender = "Laki-laki", customWealth 
   updateUI();
 }
 
+function confirmRestartLife() {
+  setModalInput(false);
+  const overlay = document.getElementById("modal-overlay");
+  document.getElementById("modal-title").textContent = "🔄 Mulai Kehidupan Baru?";
+  document.getElementById("modal-desc").textContent =
+    `Progres karakter saat ini (${state.name}, Umur ${state.age} Thn) akan diganti jika kamu membuat kehidupan baru.`;
+  const box = document.getElementById("modal-choices");
+  box.innerHTML = "";
+
+  const yesBtn = document.createElement("button");
+  yesBtn.className = "choice-btn";
+  yesBtn.textContent = "✅ Ya, Buat Karakter Baru";
+  yesBtn.onclick = () => {
+    overlay.classList.add("hidden");
+    openNamePrompt(false);
+  };
+  box.appendChild(yesBtn);
+
+  const cancelBtn = document.createElement("button");
+  cancelBtn.className = "choice-btn close-btn";
+  cancelBtn.textContent = "Batal, Lanjutkan Hidup Ini";
+  cancelBtn.onclick = () => overlay.classList.add("hidden");
+  box.appendChild(cancelBtn);
+
+  overlay.classList.remove("hidden");
+}
+
 function openNamePrompt(isFirstStart = false) {
   const overlay = document.getElementById("modal-overlay");
   document.getElementById("modal-title").textContent = isFirstStart
@@ -461,6 +526,7 @@ function addLog(text) {
   entry.innerHTML = `<div class="log-age">Umur ${state.age} Tahun</div><div>${text}</div>`;
   timeline.appendChild(entry);
   timeline.scrollTop = timeline.scrollHeight;
+  saveGame();
 }
 
 function getAvatar() {
@@ -490,6 +556,8 @@ function updateUI() {
     document.getElementById(`val-${stat}`).textContent = `${state[stat]}%`;
     document.getElementById(`bar-${stat}`).style.width = `${state[stat]}%`;
   });
+
+  saveGame();
 }
 
 function ageUp() {
@@ -824,5 +892,11 @@ function triggerDeath(reason) {
   overlay.classList.remove("hidden");
 }
 
-startNewLife();
-openNamePrompt(true);
+// Muat progres tersimpan jika ada; jika baru pertama kali main, buka menu custom karakter
+if (loadGame()) {
+  renderSavedTimeline();
+  updateUI();
+} else {
+  startNewLife();
+  openNamePrompt(true);
+}
