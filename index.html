@@ -14,7 +14,7 @@
         <div class="avatar" id="avatar">👶</div>
         <div>
           <h1 id="char-name">Raka Pratama</h1>
-          <p id="char-job">Bayi • Umur 0 Tahun</p>
+          <p id="char-job">Bayi • Umur 0/150 Tahun</p>
         </div>
       </div>
       <div class="money-box">
@@ -55,11 +55,20 @@
     </section>
   </div>
 
-  <!-- Modal Pop-up (Event / Aktivitas / Karier / Game Over) -->
+  <!-- Modal Pop-up (Event / Aktivitas / Karier / Custom Nama / Game Over) -->
   <div class="modal-overlay hidden" id="modal-overlay">
     <div class="modal-card">
       <h2 id="modal-title">Judul Event</h2>
       <p id="modal-desc">Deskripsi kejadian...</p>
+      <div id="modal-input-wrap" style="display: none; margin-bottom: 14px;">
+        <input
+          type="text"
+          id="custom-name-input"
+          placeholder="Ketik nama karaktermu..."
+          maxlength="30"
+          style="width: 100%; padding: 11px 12px; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 14px; outline: none;"
+        />
+      </div>
       <div class="modal-choices" id="modal-choices"></div>
     </div>
   </div>
