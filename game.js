@@ -1,4 +1,5 @@
 const NAMES = ["Raka Pratama", "Nadia Putri", "Dimas Saputra", "Alya Rahma", "Bagas Wijaya"];
+const MAX_AGE = 150;
 
 let state = {
   name: "",
@@ -11,9 +12,11 @@ let state = {
   smart: 55,
   looks: 65,
   alive: true,
+  causeOfDeath: "",
   logs: []
 };
 
+/** @type {any[]} */
 const RANDOM_EVENTS = [
   {
     minAge: 5,
@@ -23,15 +26,17 @@ const RANDOM_EVENTS = [
     choices: [
       {
         text: "Beli 1 bungkus (Rp 5.000)",
+        /** @param {any} s */
         effect: (s) => {
           s.money -= 5000;
           s.happy += 8;
-          s.health -= 6;
-          return "Kamu jajan cilok saus merah. Enak banget, tapi malamnya agak mules.";
+          s.health -= 8;
+          return "Kamu jajan cilok saus merah. Enak banget, tapi malamnya perut langsung melilit.";
         }
       },
       {
         text: "Tahan godaan, pulang makan di rumah",
+        /** @param {any} s */
         effect: (s) => {
           s.health += 4;
           s.smart += 3;
@@ -48,6 +53,7 @@ const RANDOM_EVENTS = [
     choices: [
       {
         text: "Ikut bolos!",
+        /** @param {any} s */
         effect: (s) => {
           s.happy += 12;
           s.smart -= 8;
@@ -56,6 +62,7 @@ const RANDOM_EVENTS = [
       },
       {
         text: "Tolak, tetap ikut kelas",
+        /** @param {any} s */
         effect: (s) => {
           s.smart += 7;
           s.happy -= 3;
@@ -65,26 +72,54 @@ const RANDOM_EVENTS = [
     ]
   },
   {
+    minAge: 17,
+    maxAge: 150,
+    title: "Kena Hujan Deras Pulang Aktivitas",
+    desc: "Langit mendadak gelap gulita dan hujan deras turun pas kamu lagi di jalan.",
+    choices: [
+      {
+        text: "Terobos hujan biar cepat sampai",
+        /** @param {any} s */
+        effect: (s) => {
+          s.health -= 15;
+          return "Kamu nekat nerobos hujan dan besoknya langsung tumbang kena flu berat.";
+        }
+      },
+      {
+        text: "Berteduh sambil ngopi hangat (Rp 15.000)",
+        /** @param {any} s */
+        effect: (s) => {
+          s.money -= 15000;
+          s.happy += 6;
+          s.health += 2;
+          return "Kamu berteduh dengan tenang sambil nunggu hujan reda.";
+        }
+      }
+    ]
+  },
+  {
     minAge: 18,
-    maxAge: 65,
-    title: "Tawaran Investasi Kripto Aneh",
+    maxAge: 150,
+    title: "Tawaran Investasi Cuan Instan",
     desc: "Kenalan lama tiba-tiba nge-chat nawarin 'proyek cuan 300% seminggu' modal sejuta.",
     choices: [
       {
         text: "Transfer Rp 1.000.000 sekarang!",
+        /** @param {any} s */
         effect: (s) => {
           if (s.money < 1000000) {
             s.happy -= 5;
             return "Saldomu ternyata nggak cukup. Untung nggak jadi ketipu!";
           }
           s.money -= 1000000;
-          s.happy -= 20;
+          s.happy -= 22;
           s.smart -= 5;
-          return "Besoknya nomor dia langsung centang satu. Uangmu raib dibawa kabur.";
+          return "Besoknya nomor dia langsung centang satu. Uangmu raib dan bikin kepikiran.";
         }
       },
       {
         text: "Blokir nomornya",
+        /** @param {any} s */
         effect: (s) => {
           s.smart += 5;
           return "Kamu langsung blokir dan lanjut kerja seperti biasa. Aman!";
@@ -93,24 +128,54 @@ const RANDOM_EVENTS = [
     ]
   },
   {
-    minAge: 17,
-    maxAge: 70,
-    title: "Kena Hujan Deras Pulang Aktivitas",
-    desc: "Langit mendadak gelap gulita dan hujan deras turun pas kamu lagi di jalan.",
+    minAge: 20,
+    maxAge: 150,
+    title: "Begadang Tiap Malam & Makan Seadanya",
+    desc: "Kerjaan numpuk, tapi kamu sering begadang dan skip makan teratur.",
     choices: [
       {
-        text: "Terobos hujan biar cepat sampai",
+        text: "Gas terus, tidur belakangan!",
+        /** @param {any} s */
         effect: (s) => {
-          s.health -= 12;
-          return "Kamu nekat nerobos hujan dan langsung meriang keesokan harinya.";
+          s.health -= 18;
+          s.happy -= 8;
+          s.smart += 4;
+          return "Tugas memang beres, tapi badanmu mulai protes keras karena kurang tidur & nutrisi.";
         }
       },
       {
-        text: "Berteduh sambil ngopi hangat (Rp 15.000)",
+        text: "Atur jam tidur & makan teratur",
+        /** @param {any} s */
         effect: (s) => {
-          s.money -= 15000;
-          s.happy += 6;
-          return "Kamu berteduh dengan tenang sambil nunggu hujan reda.";
+          s.health += 9;
+          s.happy += 5;
+          return "Kamu mulai disiplin tidur dan makan bergizi. Tubuh terasa jauh lebih stabil.";
+        }
+      }
+    ]
+  },
+  {
+    minAge: 50,
+    maxAge: 150,
+    title: "Cek Kesehatan Rutin Lansia",
+    desc: "Dokter menyarankan cek kondisi tubuh secara menyeluruh di usia lanjut.",
+    choices: [
+      {
+        text: "Medical check-up & patuhi saran dokter (Rp 500.000)",
+        /** @param {any} s */
+        effect: (s) => {
+          if (s.money >= 500000) s.money -= 500000;
+          s.health += 12;
+          s.happy += 4;
+          return "Hasilnya terkontrol! Gaya hidup sehat bikin tubuhmu tetap kuat melangkah.";
+        }
+      },
+      {
+        text: "Biarin aja, merasa masih kuat",
+        /** @param {any} s */
+        effect: (s) => {
+          s.health -= 14;
+          return "Kamu mengabaikan sinyal tubuh dan kondisi fisik sedikit menurun.";
         }
       }
     ]
@@ -132,22 +197,63 @@ function clamp(val) {
   return Math.max(0, Math.min(100, val));
 }
 
-function initGame() {
+function setModalInput(visible, placeholder = "Ketik nama karaktermu...") {
+  const wrap = document.getElementById("modal-input-wrap");
+  const input = document.getElementById("custom-name-input");
+  if (!wrap || !input) return;
+  wrap.style.display = visible ? "block" : "none";
+  input.value = "";
+  input.placeholder = placeholder;
+}
+
+function startNewLife(customName = "") {
+  const cleanName = customName.trim();
+  const chosenName = cleanName || NAMES[Math.floor(Math.random() * NAMES.length)];
+
   state = {
-    name: NAMES[Math.floor(Math.random() * NAMES.length)],
+    name: chosenName,
     age: 0,
     money: 0,
     job: "Bayi",
     salary: 0,
-    health: Math.floor(Math.random() * 25) + 75,
-    happy: Math.floor(Math.random() * 25) + 75,
-    smart: Math.floor(Math.random() * 45) + 40,
-    looks: Math.floor(Math.random() * 45) + 45,
+    health: Math.floor(Math.random() * 20) + 80,
+    happy: Math.floor(Math.random() * 20) + 80,
+    smart: Math.floor(Math.random() * 40) + 45,
+    looks: Math.floor(Math.random() * 40) + 50,
     alive: true,
+    causeOfDeath: "",
     logs: []
   };
-  addLog(`Kamu lahir di Jakarta dengan nama ${state.name}. Perjalanan hidupmu dimulai!`);
+
+  document.getElementById("timeline").innerHTML = "";
+  addLog(`Kamu lahir di Jakarta dengan nama ${state.name}. Target umur maksimal: ${MAX_AGE} tahun!`);
   updateUI();
+}
+
+function openNamePrompt(isFirstStart = false) {
+  const overlay = document.getElementById("modal-overlay");
+  document.getElementById("modal-title").textContent = isFirstStart
+    ? "✨ Mulai Kehidupan Baru"
+    : "🔄 Kehidupan Baru — Custom Nama";
+  document.getElementById("modal-desc").textContent =
+    "Bebas ketik nama karaktermu sendiri! Kalau dikosongin, nanti dipilih otomatis.";
+  setModalInput(true, "Contoh: warga62, Nala, Kucing Oren...");
+
+  const box = document.getElementById("modal-choices");
+  box.innerHTML = "";
+
+  const startBtn = document.createElement("button");
+  startBtn.className = "choice-btn";
+  startBtn.textContent = "🚀 Mulai Hidup Sekarang";
+  startBtn.onclick = () => {
+    const val = document.getElementById("custom-name-input").value;
+    setModalInput(false);
+    overlay.classList.add("hidden");
+    startNewLife(val);
+  };
+  box.appendChild(startBtn);
+
+  overlay.classList.remove("hidden");
 }
 
 function addLog(text) {
@@ -165,8 +271,9 @@ function getAvatar() {
   if (state.age < 5) return "👶";
   if (state.age < 13) return "🧒";
   if (state.age < 20) return "🧑";
-  if (state.age < 55) return "💼";
-  return "🧓";
+  if (state.age < 60) return "💼";
+  if (state.age < 100) return "🧓";
+  return "🧙";
 }
 
 function updateUI() {
@@ -177,7 +284,7 @@ function updateUI() {
 
   document.getElementById("avatar").textContent = getAvatar();
   document.getElementById("char-name").textContent = state.name;
-  document.getElementById("char-job").textContent = `${state.job} • Umur ${state.age} Tahun`;
+  document.getElementById("char-job").textContent = `${state.job} • Umur ${state.age}/${MAX_AGE} Thn`;
   document.getElementById("char-money").textContent = formatRupiah(state.money);
 
   ["health", "happy", "smart", "looks"].forEach((stat) => {
@@ -188,23 +295,26 @@ function updateUI() {
 
 function ageUp() {
   if (!state.alive) {
-    initGame();
-    document.getElementById("timeline").innerHTML = "";
-    addLog(`Kehidupan baru dimulai sebagai ${state.name}!`);
+    openNamePrompt(false);
     return;
   }
 
   state.age += 1;
 
-  // Perubahan fase pendidikan otomatis
+  // Perubahan fase pendidikan & pensiun otomatis
   if (state.age === 6 && state.salary === 0) state.job = "Pelajar SD";
   if (state.age === 12 && state.salary === 0) state.job = "Pelajar SMP";
   if (state.age === 15 && state.salary === 0) state.job = "Pelajar SMA";
   if (state.age === 18 && state.salary === 0) state.job = "Pengangguran / Mahasiswa";
+  if (state.age === 65 && state.salary > 0) {
+    state.job = "Pensiunan";
+    state.salary = 0;
+    addLog("Kamu memasuki masa pensiun dan menikmati hari tua.");
+  }
 
   // Gaji & biaya hidup tahunan
   if (state.salary > 0) {
-    const netIncome = Math.floor(state.salary * 0.7); // 30% biaya hidup
+    const netIncome = Math.floor(state.salary * 0.7);
     state.money += netIncome;
     addLog(`Kamu menerima gaji bersih tahunan sebesar ${formatRupiah(netIncome)} sebagai ${state.job}.`);
   } else if (state.age >= 18) {
@@ -214,19 +324,34 @@ function ageUp() {
     addLog("Kamu tumbuh setahun lebih dewasa bersama keluarga.");
   }
 
-  // Penurunan alami saat menua
-  if (state.age > 45) state.health -= Math.floor(Math.random() * 4) + 1;
-  if (state.age > 65) state.health -= Math.floor(Math.random() * 6) + 2;
+  // Efek gaya hidup & penuaan bertahap hingga batas maksimal 150 tahun
+  if (state.happy < 25) {
+    state.health -= 5;
+    addLog("Stres berkepanjangan bikin kondisi fisikmu ikut melemah.");
+  }
 
-  // Cek kematian
-  if (state.health <= 0 || state.age >= 95) {
-    triggerDeath();
+  if (state.age > 60 && state.age <= 90) {
+    if (state.health < 55) state.health -= 3;
+  } else if (state.age > 90 && state.age <= 120) {
+    state.health -= state.health >= 70 ? 2 : 6;
+  } else if (state.age > 120) {
+    state.health -= state.health >= 80 ? 4 : 10;
+  }
+
+  // Cek kondisi meninggal (sakit parah / usia ekstrem / batas 150 tahun)
+  if (state.health <= 0) {
+    triggerDeath(state.age < 40 ? "Komplikasi kesehatan akibat gaya hidup kurang terjaga" : "Penurunan kondisi kesehatan");
     return;
   }
 
-  // Peluang muncul Random Event (65%)
+  if (state.age >= MAX_AGE) {
+    triggerDeath(`Mencapai batas umur maksimal legendaris ${MAX_AGE} tahun dengan gaya hidup terjaga`);
+    return;
+  }
+
+  // Peluang muncul Random Event (68%)
   const eligible = RANDOM_EVENTS.filter((e) => state.age >= e.minAge && state.age <= e.maxAge);
-  if (eligible.length > 0 && Math.random() < 0.65) {
+  if (eligible.length > 0 && Math.random() < 0.68) {
     const chosenEvent = eligible[Math.floor(Math.random() * eligible.length)];
     showEventModal(chosenEvent);
   }
@@ -235,6 +360,7 @@ function ageUp() {
 }
 
 function showEventModal(ev) {
+  setModalInput(false);
   const overlay = document.getElementById("modal-overlay");
   document.getElementById("modal-title").textContent = ev.title;
   document.getElementById("modal-desc").textContent = ev.desc;
@@ -250,7 +376,7 @@ function showEventModal(ev) {
       addLog(resultLog);
       overlay.classList.add("hidden");
       if (state.health <= 0) {
-        triggerDeath();
+        triggerDeath("Kondisi kesehatan memburuk drastis akibat pilihan/gaya hidup");
       } else {
         updateUI();
       }
@@ -263,27 +389,28 @@ function showEventModal(ev) {
 
 function openActivityModal() {
   if (!state.alive) return;
+  setModalInput(false);
   const overlay = document.getElementById("modal-overlay");
   document.getElementById("modal-title").textContent = "⚡ Aktivitas";
-  document.getElementById("modal-desc").textContent = "Pilih kegiatan untuk meningkatkan statusmu:";
+  document.getElementById("modal-desc").textContent = "Pilih kegiatan untuk membentuk gaya hidup & statusmu:";
   const box = document.getElementById("modal-choices");
   box.innerHTML = "";
 
   const activities = [
     {
-      label: "🏃 Jogging & Olahraga (Gratis • +Kesehatan)",
+      label: "🏃 Olahraga & Pola Makan Sehat (Gratis • +Kesehatan)",
       run: () => {
-        state.health += 7;
+        state.health += 8;
         state.looks += 3;
-        addLog("Kamu rutin olahraga pagi. Badan terasa jauh lebih bugar!");
+        addLog("Kamu rutin olahraga & jaga pola makan. Tubuh terasa jauh lebih bugar!");
       }
     },
     {
-      label: "📚 Baca Buku & Belajar Coding (Gratis • +Kecerdasan)",
+      label: "📚 Baca Buku & Belajar Skill (Gratis • +Kecerdasan)",
       run: () => {
         state.smart += 8;
         state.happy -= 2;
-        addLog("Kamu menghabiskan waktu belajar skill baru.");
+        addLog("Kamu menghabiskan waktu belajar hal baru.");
       }
     },
     {
@@ -323,6 +450,7 @@ function openActivityModal() {
 
 function openCareerModal() {
   if (!state.alive) return;
+  setModalInput(false);
   const overlay = document.getElementById("modal-overlay");
   document.getElementById("modal-title").textContent = "💼 Lowongan Pekerjaan";
   document.getElementById("modal-desc").textContent =
@@ -361,28 +489,32 @@ function openCareerModal() {
   overlay.classList.remove("hidden");
 }
 
-function triggerDeath() {
+function triggerDeath(reason) {
   state.alive = false;
   state.health = 0;
+  state.causeOfDeath = reason;
   updateUI();
-  addLog(`RIP ${state.name}. Kamu tutup usia pada umur ${state.age} tahun dengan sisa kekayaan ${formatRupiah(state.money)}.`);
+  addLog(`RIP ${state.name}. Berpulang pada umur ${state.age} tahun (${reason}). Saldo akhir: ${formatRupiah(state.money)}.`);
 
+  setModalInput(false);
   const overlay = document.getElementById("modal-overlay");
   document.getElementById("modal-title").textContent = "🪦 Akhir Perjalanan";
-  document.getElementById("modal-desc").textContent = `${state.name} meninggal dunia di usia ${state.age} tahun. Pekerjaan terakhir: ${state.job}. Total harta: ${formatRupiah(state.money)}.`;
+  document.getElementById("modal-desc").textContent =
+    `${state.name} berpulang di usia ${state.age}/${MAX_AGE} tahun.\nPenyebab: ${reason}.\nPekerjaan terakhir: ${state.job} • Saldo: ${formatRupiah(state.money)}.`;
   const box = document.getElementById("modal-choices");
   box.innerHTML = "";
 
   const restartBtn = document.createElement("button");
   restartBtn.className = "choice-btn";
-  restartBtn.textContent = "🔄 Mulai Kehidupan Baru";
+  restartBtn.textContent = "🔄 Mulai Kehidupan Baru (Custom Nama)";
   restartBtn.onclick = () => {
     overlay.classList.add("hidden");
-    document.getElementById("timeline").innerHTML = "";
-    initGame();
+    openNamePrompt(false);
   };
   box.appendChild(restartBtn);
   overlay.classList.remove("hidden");
 }
 
-initGame();
+// Mulai otomatis dengan nama acak lalu tawarkan custom nama di awal
+startNewLife();
+openNamePrompt(true);
