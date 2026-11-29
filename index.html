@@ -56,19 +56,48 @@
     </section>
   </div>
 
-  <!-- Modal Pop-up (Event / Aktivitas / Keluarga / Karier / Custom Nama / Game Over) -->
+  <!-- Modal Pop-up -->
   <div class="modal-overlay hidden" id="modal-overlay">
     <div class="modal-card">
       <h2 id="modal-title">Judul Event</h2>
       <p id="modal-desc">Deskripsi kejadian...</p>
+
       <div id="modal-input-wrap" style="display: none; margin-bottom: 14px;">
+        <label for="custom-name-input" style="display: block; font-size: 12px; color: #94a3b8; margin-bottom: 6px;">
+          Nama Karakter
+        </label>
         <input
           type="text"
           id="custom-name-input"
           placeholder="Ketik nama karaktermu..."
           maxlength="30"
         />
+
+        <label for="custom-gender-select" style="display: block; font-size: 12px; color: #94a3b8; margin: 12px 0 6px;">
+          Jenis Kelamin
+        </label>
+        <select
+          id="custom-gender-select"
+          style="width: 100%; padding: 11px 12px; border: 1px solid #334155; background: #0b1120; color: #f1f5f9; border-radius: 10px; font-size: 13.5px; outline: none;"
+        >
+          <option value="Laki-laki">Laki-laki</option>
+          <option value="Perempuan">Perempuan</option>
+        </select>
+
+        <label for="custom-wealth-select" style="display: block; font-size: 12px; color: #94a3b8; margin: 12px 0 6px;">
+          Latar Belakang Keluarga Orang Tua
+        </label>
+        <select
+          id="custom-wealth-select"
+          style="width: 100%; padding: 11px 12px; border: 1px solid #334155; background: #0b1120; color: #f1f5f9; border-radius: 10px; font-size: 13.5px; outline: none;"
+        >
+          <option value="miskin">Miskin</option>
+          <option value="pas-pasan">Pas-pasan</option>
+          <option value="kaya">Kaya</option>
+          <option value="konglomerat">Pejabat Konglomerat</option>
+        </select>
       </div>
+
       <div class="modal-choices" id="modal-choices"></div>
     </div>
   </div>
