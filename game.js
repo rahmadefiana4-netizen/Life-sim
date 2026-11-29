@@ -1,46 +1,59 @@
-const NAMES = ["Raka Pratama", "Nadia Putri", "Dimas Saputra", "Alya Rahma", "Bagas Wijaya"];
+const MALE_NAMES = ["Raka Pratama", "Dimas Saputra", "Bagas Wijaya", "Fajar Ramadhan", "Ardiansyah"];
+const FEMALE_NAMES = ["Nadia Putri", "Alya Rahma", "Salsa Maharani", "Kirana Dewi", "Zahra Amalia"];
 const DAD_NAMES = ["Budi Santoso", "Hendra Wijaya", "Agus Pratama", "Dedi Kurniawan", "Irwan Gunawan"];
 const MOM_NAMES = ["Siti Rahmawati", "Ratna Sari", "Wulan Anggraini", "Dewi Lestari", "Yanti Kusuma"];
+
 const MAX_AGE = 150;
 const MIN_MONEY_BOND = 65;
 
-// Acuan UMR/UMP DKI Jakarta bulanan (ubah angka ini jika ingin menyesuaikan nilai terbaru)
 const JAKARTA_UMR_MONTHLY = 5396761;
-const PART_TIME_RATIO = 0.4; // ~40% beban kerja dibanding full-time bulanan
+const PART_TIME_RATIO = 0.4;
+
+const KONGLOMERAT_MIN_ASK = 11750000;
+const KONGLOMERAT_MAX_ASK = 32999999;
 
 function calcPartTimeAnnualSalary(ratio = PART_TIME_RATIO) {
   return Math.round((JAKARTA_UMR_MONTHLY * ratio * 12) / 1000) * 1000;
 }
 
-const WEALTH_TIERS = [
-  {
+const WEALTH_TIERS = {
+  miskin: {
+    key: "miskin",
+    label: "Miskin",
+    dadJob: "Pemulung / Buruh Serabutan",
+    momJob: "Cuci Gosok Keliling",
+    minAsk: 15000,
+    maxAsk: 75000
+  },
+  "pas-pasan": {
     key: "pas-pasan",
     label: "Pas-pasan",
-    allowanceBase: 250000,
     dadJob: "Sopir & Pekerja Lepas",
     momJob: "Pedagang Rumahan",
-    chanceWeight: 35
+    minAsk: 100000,
+    maxAsk: 450000
   },
-  {
-    key: "menengah",
-    label: "Menengah",
-    allowanceBase: 1000000,
-    dadJob: "Karyawan Swasta",
-    momJob: "Guru / Pegawai Kantoran",
-    chanceWeight: 45
-  },
-  {
+  kaya: {
     key: "kaya",
-    label: "Orang Kaya",
-    allowanceBase: 5000000,
-    dadJob: "Pengusaha / Direktur",
-    momJob: "Investor / Pemilik Bisnis",
-    chanceWeight: 20
+    label: "Kaya",
+    dadJob: "Pengusaha Menengah / Eksekutif",
+    momJob: "Dokter / Pemilik Butik",
+    minAsk: 1500000,
+    maxAsk: 6500000
+  },
+  konglomerat: {
+    key: "konglomerat",
+    label: "Pejabat Konglomerat",
+    dadJob: "Pejabat Tinggi & Konglomerat Holding",
+    momJob: " Komisaris Utama & Sosialita Konglomerat",
+    minAsk: KONGLOMERAT_MIN_ASK,
+    maxAsk: KONGLOMERAT_MAX_ASK
   }
-];
+};
 
 let state = {
   name: "",
+  gender: "Laki-laki",
   age: 0,
   money: 0,
   job: "Bayi",
@@ -54,9 +67,10 @@ let state = {
   causeOfDeath: "",
   logs: [],
   family: {
-    wealthKey: "menengah",
-    wealthLabel: "Menengah",
-    allowanceBase: 1000000,
+    wealthKey: "pas-pasan",
+    wealthLabel: "Pas-pasan",
+    minAsk: 100000,
+    maxAsk: 450000,
     father: {
       name: "",
       role: "Ayah",
@@ -273,7 +287,6 @@ const RANDOM_EVENTS = [
 ];
 
 const JOBS = [
-  // Part-Time mulai umur 14 tahun (acuan UMR DKI Jakarta)
   {
     title: "Kasir Part-Time",
     isPartTime: true,
@@ -295,7 +308,6 @@ const JOBS = [
     minSmart: 35,
     salary: calcPartTimeAnnualSalary(0.44)
   },
-  // Full-Time mulai umur 17 tahun ke atas
   {
     title: "Barista Penuh Waktu",
     isPartTime: false,
@@ -338,29 +350,21 @@ function pickRandom(list) {
   return list[Math.floor(Math.random() * list.length)];
 }
 
-function pickWealthTier() {
-  const roll = Math.random() * 100;
-  let cumulative = 0;
-  for (const tier of WEALTH_TIERS) {
-    cumulative += tier.chanceWeight;
-    if (roll <= cumulative) return tier;
-  }
-  return WEALTH_TIERS[1];
+function randomIntBetween(min, max) {
+  return Math.floor(Math.random() * (max - min + 1)) + min;
 }
 
-function setModalInput(visible, placeholder = "Ketik nama karaktermu...") {
+function setModalInput(visible) {
   const wrap = document.getElementById("modal-input-wrap");
-  const input = document.getElementById("custom-name-input");
-  if (!wrap || !input) return;
+  if (!wrap) return;
   wrap.style.display = visible ? "block" : "none";
-  input.value = "";
-  input.placeholder = placeholder;
 }
 
-function startNewLife(customName = "") {
+function startNewLife(customName = "", customGender = "Laki-laki", customWealth = "pas-pasan") {
+  const gender = customGender === "Perempuan" ? "Perempuan" : "Laki-laki";
   const cleanName = customName.trim();
-  const chosenName = cleanName || pickRandom(NAMES);
-  const tier = pickWealthTier();
+  const chosenName = cleanName || pickRandom(gender === "Perempuan" ? FEMALE_NAMES : MALE_NAMES);
+  const tier = WEALTH_TIERS[customWealth] || WEALTH_TIERS["pas-pasan"];
   const dadName = pickRandom(DAD_NAMES);
   const momName = pickRandom(MOM_NAMES);
 
@@ -369,6 +373,7 @@ function startNewLife(customName = "") {
 
   state = {
     name: chosenName,
+    gender,
     age: 0,
     money: 0,
     job: "Bayi",
@@ -384,7 +389,8 @@ function startNewLife(customName = "") {
     family: {
       wealthKey: tier.key,
       wealthLabel: tier.label,
-      allowanceBase: tier.allowanceBase,
+      minAsk: tier.minAsk,
+      maxAsk: tier.maxAsk,
       father: {
         name: dadName,
         role: "Ayah",
@@ -406,7 +412,7 @@ function startNewLife(customName = "") {
 
   document.getElementById("timeline").innerHTML = "";
   addLog(
-    `Kamu lahir sebagai ${state.name} dari keluarga ${tier.label}. Ayahmu ${dadName} (${tier.dadJob}) dan Ibumu ${momName} (${tier.momJob}).`
+    `Kamu lahir sebagai bayi ${gender.toLowerCase()} bernama ${state.name} dari keluarga ${tier.label}. Ayahmu ${dadName} (${tier.dadJob}) dan Ibumu ${momName} (${tier.momJob}).`
   );
   updateUI();
 }
@@ -414,11 +420,19 @@ function startNewLife(customName = "") {
 function openNamePrompt(isFirstStart = false) {
   const overlay = document.getElementById("modal-overlay");
   document.getElementById("modal-title").textContent = isFirstStart
-    ? "✨ Mulai Kehidupan Baru"
-    : "🔄 Kehidupan Baru — Custom Nama";
+    ? "✨ Custom Karakter & Kelahiran"
+    : "🔄 Kehidupan Baru — Custom Karakter";
   document.getElementById("modal-desc").textContent =
-    "Bebas ketik nama karaktermu sendiri! Latar belakang keluarga & orang tua akan diacak otomatis saat lahir.";
-  setModalInput(true, "Contoh: warga62, Nala, Kucing Oren...");
+    "Atur nama, jenis kelamin, serta latar belakang keluarga orang tuamu sebelum lahir.";
+  setModalInput(true);
+
+  const nameInput = document.getElementById("custom-name-input");
+  const genderSelect = document.getElementById("custom-gender-select");
+  const wealthSelect = document.getElementById("custom-wealth-select");
+
+  nameInput.value = "";
+  genderSelect.value = state.gender || "Laki-laki";
+  wealthSelect.value = state.family.wealthKey || "pas-pasan";
 
   const box = document.getElementById("modal-choices");
   box.innerHTML = "";
@@ -427,10 +441,12 @@ function openNamePrompt(isFirstStart = false) {
   startBtn.className = "choice-btn";
   startBtn.textContent = "🚀 Mulai Hidup Sekarang";
   startBtn.onclick = () => {
-    const val = document.getElementById("custom-name-input").value;
+    const valName = nameInput.value;
+    const valGender = genderSelect.value;
+    const valWealth = wealthSelect.value;
     setModalInput(false);
     overlay.classList.add("hidden");
-    startNewLife(val);
+    startNewLife(valName, valGender, valWealth);
   };
   box.appendChild(startBtn);
 
@@ -450,10 +466,10 @@ function addLog(text) {
 function getAvatar() {
   if (!state.alive) return "🪦";
   if (state.age < 5) return "👶";
-  if (state.age < 13) return "🧒";
-  if (state.age < 20) return "🧑";
-  if (state.age < 60) return "💼";
-  if (state.age < 100) return "🧓";
+  if (state.age < 13) return state.gender === "Perempuan" ? "👧" : "👦";
+  if (state.age < 20) return state.gender === "Perempuan" ? "👩" : "🧑";
+  if (state.age < 60) return state.gender === "Perempuan" ? "👩‍💼" : "👨‍💼";
+  if (state.age < 100) return state.gender === "Perempuan" ? "👵" : "👴";
   return "🧙";
 }
 
@@ -486,7 +502,6 @@ function ageUp() {
   state.family.father.askedThisYear = false;
   state.family.mother.askedThisYear = false;
 
-  // Perubahan fase pendidikan & pensiun otomatis bila belum bekerja
   if (state.age === 6 && state.salary === 0) state.job = "Pelajar SD";
   if (state.age === 12 && state.salary === 0) state.job = "Pelajar SMP";
   if (state.age === 15 && state.salary === 0) state.job = "Pelajar SMA";
@@ -498,7 +513,6 @@ function ageUp() {
     addLog("Kamu memasuki masa pensiun dan menikmati hari tua.");
   }
 
-  // Pendapatan kerja atau biaya hidup tahunan
   if (state.salary > 0) {
     const netIncome = Math.floor(state.salary * 0.7);
     state.money += netIncome;
@@ -516,7 +530,6 @@ function ageUp() {
     addLog("Kamu tumbuh setahun lebih dewasa bersama keluarga.");
   }
 
-  // Peluang orang tua menua / berpulang saat usia sangat lanjut
   if (state.age >= 65) {
     [state.family.father, state.family.mother].forEach((parent) => {
       if (parent.alive && Math.random() < 0.06) {
@@ -527,7 +540,6 @@ function ageUp() {
     });
   }
 
-  // Efek gaya hidup & penuaan bertahap hingga batas maksimal 150 tahun
   if (state.happy < 25) {
     state.health -= 5;
     addLog("Stres berkepanjangan bikin kondisi fisikmu ikut melemah.");
@@ -603,6 +615,7 @@ function openFamilyModal() {
   const overlay = document.getElementById("modal-overlay");
   document.getElementById("modal-title").textContent = `👨‍👩‍👧 Keluarga (${f.wealthLabel})`;
   document.getElementById("modal-desc").textContent =
+    `Jenis Kelamin Kamu: ${state.gender}\n` +
     `Ayah: ${father.name} — ${father.job} (${father.alive ? `Kedekatan ${father.bond}%` : "Almarhum"})\n` +
     `Ibu: ${mother.name} — ${mother.job} (${mother.alive ? `Kedekatan ${mother.bond}%` : "Almarhuma"})\n` +
     `Syarat minta uang: kedekatan minimal ${MIN_MONEY_BOND}% (1x per tahun).`;
@@ -651,15 +664,15 @@ function openFamilyModal() {
         return;
       }
 
-      const multiplier = 0.7 + Math.random() * 0.6;
-      const amount = Math.round((f.allowanceBase * multiplier) / 1000) * 1000;
+      const bondCurrent = p.bond;
+      const amount = randomIntBetween(f.minAsk, f.maxAsk);
       p.askedThisYear = true;
       p.bond = clamp(p.bond - 3);
       state.money += amount;
       state.happy = clamp(state.happy + 5);
 
       addLog(
-        `${p.role} (${p.name}) memberi uang sebesar ${formatRupiah(amount)} karena kedekatan kalian ${p.bond + 3}%.`
+        `${p.role} (${p.name}) memberi uang sebesar ${formatRupiah(amount)} karena kedekatan kalian ${bondCurrent}%.`
       );
       overlay.classList.add("hidden");
       updateUI();
@@ -796,13 +809,13 @@ function triggerDeath(reason) {
   const overlay = document.getElementById("modal-overlay");
   document.getElementById("modal-title").textContent = "🪦 Akhir Perjalanan";
   document.getElementById("modal-desc").textContent =
-    `${state.name} berpulang di usia ${state.age}/${MAX_AGE} tahun.\nPenyebab: ${reason}.\nPekerjaan terakhir: ${state.job} • Saldo: ${formatRupiah(state.money)}.`;
+    `${state.name} (${state.gender}) berpulang di usia ${state.age}/${MAX_AGE} tahun.\nPenyebab: ${reason}.\nPekerjaan terakhir: ${state.job} • Saldo: ${formatRupiah(state.money)}.`;
   const box = document.getElementById("modal-choices");
   box.innerHTML = "";
 
   const restartBtn = document.createElement("button");
   restartBtn.className = "choice-btn";
-  restartBtn.textContent = "🔄 Mulai Kehidupan Baru (Custom Nama)";
+  restartBtn.textContent = "🔄 Mulai Kehidupan Baru (Custom Karakter)";
   restartBtn.onclick = () => {
     overlay.classList.add("hidden");
     openNamePrompt(false);
