@@ -8,27 +8,27 @@
 </head>
 <body>
   <div class="app-container">
-    <!-- Top Header: Profil, Saldo & Reset -->
+    <!-- Top Header: Menu Garis Tiga di Kiri, Profil & Saldo -->
     <header class="top-bar">
       <div class="profile-info">
+        <button
+          type="button"
+          class="menu-burger-btn"
+          id="btn-menu-drawer"
+          aria-label="Buka Menu Kehidupan"
+          onclick="openLifeDrawer()"
+        >
+          ☰
+        </button>
         <div class="avatar" id="avatar">👶</div>
         <div>
           <h1 id="char-name">Raka Pratama</h1>
           <p id="char-job">Bayi • Umur 0/150 Thn</p>
         </div>
       </div>
-      <div style="display: flex; align-items: center; gap: 6px; flex-shrink: 0;">
-        <div class="money-box">
-          <span class="label">Saldo</span>
-          <strong id="char-money">Rp 0</strong>
-        </div>
-        <button
-          onclick="confirmRestartLife()"
-          title="Mulai Kehidupan Baru"
-          style="background: rgba(15, 23, 42, 0.55); border: 1px solid rgba(255, 255, 255, 0.16); color: #f1f5f9; border-radius: 10px; padding: 8px 9px; font-size: 13px; cursor: pointer;"
-        >
-          🔄
-        </button>
+      <div class="money-box">
+        <span class="label">Saldo</span>
+        <strong id="char-money">Rp 0</strong>
       </div>
     </header>
 
@@ -63,6 +63,24 @@
         <button class="nav-btn" onclick="openCareerModal()">💼 Karier</button>
       </div>
     </section>
+
+    <!-- Drawer Menu Kiri (Garis Tiga) -->
+    <div class="drawer-backdrop hidden" id="drawer-backdrop" onclick="closeLifeDrawer()"></div>
+    <aside class="life-drawer hidden" id="life-drawer" aria-label="Menu Kehidupan">
+      <div class="drawer-header">
+        <div>
+          <h2>Daftar Kehidupan</h2>
+          <p>Karakter aktif tetap aman tersimpan</p>
+        </div>
+        <button type="button" class="drawer-close-btn" onclick="closeLifeDrawer()">✕</button>
+      </div>
+
+      <button type="button" class="drawer-add-btn" onclick="triggerAddNewLifeFromMenu()">
+        ➕ Tambah Kehidupan Baru
+      </button>
+
+      <div class="saved-lives-list" id="saved-lives-list"></div>
+    </aside>
   </div>
 
   <!-- Modal Pop-up -->
