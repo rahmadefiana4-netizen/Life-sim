@@ -14,7 +14,7 @@
         <div class="avatar" id="avatar">👶</div>
         <div>
           <h1 id="char-name">Raka Pratama</h1>
-          <p id="char-job">Bayi • Umur 0/150 Tahun</p>
+          <p id="char-job">Bayi • Umur 0/150 Thn</p>
         </div>
       </div>
       <div class="money-box">
@@ -47,15 +47,16 @@
         </div>
       </div>
 
-      <div class="action-nav">
+      <div class="action-nav" style="grid-template-columns: repeat(4, 1fr); gap: 7px;">
         <button class="nav-btn" onclick="openActivityModal()">⚡ Aktivitas</button>
+        <button class="nav-btn" onclick="openFamilyModal()">👨‍👩‍👧 Keluarga</button>
         <button class="age-btn" id="btn-age" onclick="ageUp()">+ Umur</button>
         <button class="nav-btn" onclick="openCareerModal()">💼 Karier</button>
       </div>
     </section>
   </div>
 
-  <!-- Modal Pop-up (Event / Aktivitas / Karier / Custom Nama / Game Over) -->
+  <!-- Modal Pop-up (Event / Aktivitas / Keluarga / Karier / Custom Nama / Game Over) -->
   <div class="modal-overlay hidden" id="modal-overlay">
     <div class="modal-card">
       <h2 id="modal-title">Judul Event</h2>
