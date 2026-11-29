@@ -1,4 +1,5 @@
-const STORAGE_KEY = "lifesim_id_save_v1";
+const STORAGE_KEY_MULTI = "lifesim_id_multi_lives_v1";
+const STORAGE_KEY_LEGACY = "lifesim_id_save_v1";
 
 const MALE_NAMES = ["Raka Pratama", "Dimas Saputra", "Bagas Wijaya", "Fajar Ramadhan", "Ardiansyah"];
 const FEMALE_NAMES = ["Nadia Putri", "Alya Rahma", "Salsa Maharani", "Kirana Dewi", "Zahra Amalia"];
@@ -56,44 +57,73 @@ const WEALTH_TIERS = {
   }
 };
 
-let state = {
-  name: "",
-  gender: "Laki-laki",
-  age: 0,
-  money: 0,
-  job: "Bayi",
-  salary: 0,
-  isPartTime: false,
-  health: 85,
-  happy: 80,
-  smart: 55,
-  looks: 65,
-  alive: true,
-  causeOfDeath: "",
-  logs: [],
-  family: {
-    wealthKey: "pas-pasan",
-    wealthLabel: "Pas-pasan",
-    minAsk: 100000,
-    maxAsk: 450000,
-    father: {
-      name: "",
-      role: "Ayah",
-      job: "",
-      bond: 70,
-      alive: true,
-      askedThisYear: false
-    },
-    mother: {
-      name: "",
-      role: "Ibu",
-      job: "",
-      bond: 75,
-      alive: true,
-      askedThisYear: false
+function createLifeRecord(customName = "", customGender = "Laki-laki", customWealth = "pas-pasan") {
+  const gender = customGender === "Perempuan" ? "Perempuan" : "Laki-laki";
+  const cleanName = customName.trim();
+  const chosenName = cleanName || pickRandom(gender === "Perempuan" ? FEMALE_NAMES : MALE_NAMES);
+  const tier = WEALTH_TIERS[customWealth] || WEALTH_TIERS["pas-pasan"];
+  const dadName = pickRandom(DAD_NAMES);
+  const momName = pickRandom(MOM_NAMES);
+
+  const initialBondDad = Math.floor(Math.random() * 26) + 55;
+  const initialBondMom = Math.floor(Math.random() * 26) + 60;
+
+  const life = {
+    id: `life_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+    name: chosenName,
+    gender,
+    age: 0,
+    money: 0,
+    job: "Bayi",
+    salary: 0,
+    isPartTime: false,
+    health: Math.floor(Math.random() * 20) + 80,
+    happy: Math.floor(Math.random() * 20) + 80,
+    smart: Math.floor(Math.random() * 40) + 45,
+    looks: Math.floor(Math.random() * 40) + 50,
+    alive: true,
+    causeOfDeath: "",
+    logs: [],
+    family: {
+      wealthKey: tier.key,
+      wealthLabel: tier.label,
+      minAsk: tier.minAsk,
+      maxAsk: tier.maxAsk,
+      father: {
+        name: dadName,
+        role: "Ayah",
+        job: tier.dadJob,
+        bond: initialBondDad,
+        alive: true,
+        askedThisYear: false
+      },
+      mother: {
+        name: momName,
+        role: "Ibu",
+        job: tier.momJob,
+        bond: initialBondMom,
+        alive: true,
+        askedThisYear: false
+      }
     }
-  }
+  };
+
+  life.logs.push({
+    age: 0,
+    text: `Kamu lahir sebagai bayi ${gender.toLowerCase()} bernama ${life.name} dari keluarga ${tier.label}. Ayahmu ${dadName} (${tier.dadJob}) dan Ibumu ${momName} (${tier.momJob}).`
+  });
+
+  return life;
+}
+
+let livesStore = {
+  activeId: "",
+  lives: []
 };
+
+let state = createLifeRecord();
+livesStore.activeId = state.id;
+livesStore.lives = [state];
 
 /** @type {any[]} */
 const RANDOM_EVENTS = [
@@ -350,9 +380,23 @@ const JOBS = [
   }
 ];
 
+function syncActiveToStore() {
+  if (!state.id) {
+    state.id = `life_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+  }
+  const idx = livesStore.lives.findIndex((item) => item.id === state.id);
+  if (idx >= 0) {
+    livesStore.lives[idx] = state;
+  } else {
+    livesStore.lives.push(state);
+  }
+  livesStore.activeId = state.id;
+}
+
 function saveGame() {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    syncActiveToStore();
+    localStorage.setItem(STORAGE_KEY_MULTI, JSON.stringify(livesStore));
   } catch (err) {
     console.warn("Gagal menyimpan progres ke localStorage:", err);
   }
@@ -360,14 +404,36 @@ function saveGame() {
 
 function loadGame() {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return false;
-    const parsed = JSON.parse(raw);
-    if (!parsed || typeof parsed !== "object" || !parsed.name || !parsed.family) {
-      return false;
+    const rawMulti = localStorage.getItem(STORAGE_KEY_MULTI);
+    if (rawMulti) {
+      const parsed = JSON.parse(rawMulti);
+      if (parsed && Array.isArray(parsed.lives) && parsed.lives.length > 0) {
+        livesStore = parsed;
+        const found =
+          livesStore.lives.find((l) => l.id === livesStore.activeId) || livesStore.lives[0];
+        state = found;
+        livesStore.activeId = state.id;
+        return true;
+      }
     }
-    state = parsed;
-    return true;
+
+    // Migrasi otomatis jika sebelumnya ada save versi tunggal
+    const rawLegacy = localStorage.getItem(STORAGE_KEY_LEGACY);
+    if (rawLegacy) {
+      const legacy = JSON.parse(rawLegacy);
+      if (legacy && typeof legacy === "object" && legacy.name && legacy.family) {
+        legacy.id = legacy.id || `life_${Date.now()}_migrated`;
+        state = legacy;
+        livesStore = {
+          activeId: state.id,
+          lives: [state]
+        };
+        saveGame();
+        return true;
+      }
+    }
+
+    return false;
   } catch (err) {
     console.warn("Gagal memuat progres dari localStorage:", err);
     return false;
@@ -408,97 +474,118 @@ function setModalInput(visible) {
   wrap.style.display = visible ? "block" : "none";
 }
 
-function startNewLife(customName = "", customGender = "Laki-laki", customWealth = "pas-pasan") {
-  const gender = customGender === "Perempuan" ? "Perempuan" : "Laki-laki";
-  const cleanName = customName.trim();
-  const chosenName = cleanName || pickRandom(gender === "Perempuan" ? FEMALE_NAMES : MALE_NAMES);
-  const tier = WEALTH_TIERS[customWealth] || WEALTH_TIERS["pas-pasan"];
-  const dadName = pickRandom(DAD_NAMES);
-  const momName = pickRandom(MOM_NAMES);
+function openLifeDrawer() {
+  renderSavedLivesList();
+  document.getElementById("drawer-backdrop").classList.remove("hidden");
+  document.getElementById("life-drawer").classList.remove("hidden");
+}
 
-  const initialBondDad = Math.floor(Math.random() * 26) + 55;
-  const initialBondMom = Math.floor(Math.random() * 26) + 60;
+function closeLifeDrawer() {
+  document.getElementById("drawer-backdrop").classList.add("hidden");
+  document.getElementById("life-drawer").classList.add("hidden");
+}
 
-  state = {
-    name: chosenName,
-    gender,
-    age: 0,
-    money: 0,
-    job: "Bayi",
-    salary: 0,
-    isPartTime: false,
-    health: Math.floor(Math.random() * 20) + 80,
-    happy: Math.floor(Math.random() * 20) + 80,
-    smart: Math.floor(Math.random() * 40) + 45,
-    looks: Math.floor(Math.random() * 40) + 50,
-    alive: true,
-    causeOfDeath: "",
-    logs: [],
-    family: {
-      wealthKey: tier.key,
-      wealthLabel: tier.label,
-      minAsk: tier.minAsk,
-      maxAsk: tier.maxAsk,
-      father: {
-        name: dadName,
-        role: "Ayah",
-        job: tier.dadJob,
-        bond: initialBondDad,
-        alive: true,
-        askedThisYear: false
-      },
-      mother: {
-        name: momName,
-        role: "Ibu",
-        job: tier.momJob,
-        bond: initialBondMom,
-        alive: true,
-        askedThisYear: false
-      }
+function renderSavedLivesList() {
+  syncActiveToStore();
+  const listEl = document.getElementById("saved-lives-list");
+  listEl.innerHTML = "";
+
+  livesStore.lives.forEach((life) => {
+    const isCurrent = life.id === state.id;
+    const card = document.createElement("div");
+    card.className = `life-slot-card${isCurrent ? " active" : ""}`;
+
+    const statusText = life.alive ? `${life.job} • Umur ${life.age} Thn` : `Wafat (${life.age} Thn)`;
+    card.innerHTML = `
+      <div class="life-slot-top">
+        <span class="life-slot-title">${life.name} (${life.gender === "Perempuan" ? "P" : "L"})</span>
+        <span class="life-slot-badge">${isCurrent ? "Aktif" : life.family.wealthLabel}</span>
+      </div>
+      <div class="life-slot-meta">${statusText} • ${formatRupiah(life.money)}</div>
+    `;
+
+    const actions = document.createElement("div");
+    actions.className = "life-slot-actions";
+
+    if (!isCurrent) {
+      const switchBtn = document.createElement("button");
+      switchBtn.type = "button";
+      switchBtn.className = "slot-btn";
+      switchBtn.textContent = "Mainkan";
+      switchBtn.onclick = () => {
+        switchToLife(life.id);
+      };
+      actions.appendChild(switchBtn);
     }
-  };
 
-  document.getElementById("timeline").innerHTML = "";
-  addLog(
-    `Kamu lahir sebagai bayi ${gender.toLowerCase()} bernama ${state.name} dari keluarga ${tier.label}. Ayahmu ${dadName} (${tier.dadJob}) dan Ibumu ${momName} (${tier.momJob}).`
-  );
+    if (livesStore.lives.length > 1) {
+      const delBtn = document.createElement("button");
+      delBtn.type = "button";
+      delBtn.className = "slot-btn delete-btn";
+      delBtn.textContent = "Hapus";
+      delBtn.onclick = () => {
+        deleteLife(life.id);
+      };
+      actions.appendChild(delBtn);
+    }
+
+    if (actions.children.length > 0) {
+      card.appendChild(actions);
+    }
+
+    listEl.appendChild(card);
+  });
+}
+
+function switchToLife(lifeId) {
+  syncActiveToStore();
+  const target = livesStore.lives.find((item) => item.id === lifeId);
+  if (!target) return;
+  state = target;
+  livesStore.activeId = state.id;
+  saveGame();
+  closeLifeDrawer();
+  renderSavedTimeline();
   updateUI();
 }
 
-function confirmRestartLife() {
-  setModalInput(false);
-  const overlay = document.getElementById("modal-overlay");
-  document.getElementById("modal-title").textContent = "🔄 Mulai Kehidupan Baru?";
-  document.getElementById("modal-desc").textContent =
-    `Progres karakter saat ini (${state.name}, Umur ${state.age} Thn) akan diganti jika kamu membuat kehidupan baru.`;
-  const box = document.getElementById("modal-choices");
-  box.innerHTML = "";
+function deleteLife(lifeId) {
+  if (livesStore.lives.length <= 1) return;
+  livesStore.lives = livesStore.lives.filter((item) => item.id !== lifeId);
+  if (state.id === lifeId) {
+    state = livesStore.lives[0];
+    livesStore.activeId = state.id;
+    renderSavedTimeline();
+  }
+  saveGame();
+  renderSavedLivesList();
+  updateUI();
+}
 
-  const yesBtn = document.createElement("button");
-  yesBtn.className = "choice-btn";
-  yesBtn.textContent = "✅ Ya, Buat Karakter Baru";
-  yesBtn.onclick = () => {
-    overlay.classList.add("hidden");
-    openNamePrompt(false);
-  };
-  box.appendChild(yesBtn);
+function triggerAddNewLifeFromMenu() {
+  closeLifeDrawer();
+  openNamePrompt(false);
+}
 
-  const cancelBtn = document.createElement("button");
-  cancelBtn.className = "choice-btn close-btn";
-  cancelBtn.textContent = "Batal, Lanjutkan Hidup Ini";
-  cancelBtn.onclick = () => overlay.classList.add("hidden");
-  box.appendChild(cancelBtn);
-
-  overlay.classList.remove("hidden");
+function addNewLife(customName = "", customGender = "Laki-laki", customWealth = "pas-pasan") {
+  syncActiveToStore();
+  const newLife = createLifeRecord(customName, customGender, customWealth);
+  livesStore.lives.push(newLife);
+  livesStore.activeId = newLife.id;
+  state = newLife;
+  saveGame();
+  renderSavedTimeline();
+  updateUI();
 }
 
 function openNamePrompt(isFirstStart = false) {
   const overlay = document.getElementById("modal-overlay");
   document.getElementById("modal-title").textContent = isFirstStart
     ? "✨ Custom Karakter & Kelahiran"
-    : "🔄 Kehidupan Baru — Custom Karakter";
-  document.getElementById("modal-desc").textContent =
-    "Atur nama, jenis kelamin, serta latar belakang keluarga orang tuamu sebelum lahir.";
+    : "➕ Tambah Kehidupan Baru";
+  document.getElementById("modal-desc").textContent = isFirstStart
+    ? "Atur nama, jenis kelamin, serta latar belakang keluarga orang tuamu sebelum lahir."
+    : "Karakter yang sedang kamu mainkan tetap tersimpan aman. Atur detail karakter barumu:";
   setModalInput(true);
 
   const nameInput = document.getElementById("custom-name-input");
@@ -506,24 +593,35 @@ function openNamePrompt(isFirstStart = false) {
   const wealthSelect = document.getElementById("custom-wealth-select");
 
   nameInput.value = "";
-  genderSelect.value = state.gender || "Laki-laki";
-  wealthSelect.value = state.family.wealthKey || "pas-pasan";
+  genderSelect.value = "Laki-laki";
+  wealthSelect.value = "pas-pasan";
 
   const box = document.getElementById("modal-choices");
   box.innerHTML = "";
 
   const startBtn = document.createElement("button");
   startBtn.className = "choice-btn";
-  startBtn.textContent = "🚀 Mulai Hidup Sekarang";
+  startBtn.textContent = isFirstStart ? "🚀 Mulai Hidup Sekarang" : "🚀 Tambahkan & Mainkan Karakter Ini";
   startBtn.onclick = () => {
     const valName = nameInput.value;
     const valGender = genderSelect.value;
     const valWealth = wealthSelect.value;
     setModalInput(false);
     overlay.classList.add("hidden");
-    startNewLife(valName, valGender, valWealth);
+    addNewLife(valName, valGender, valWealth);
   };
   box.appendChild(startBtn);
+
+  if (!isFirstStart) {
+    const cancelBtn = document.createElement("button");
+    cancelBtn.className = "choice-btn close-btn";
+    cancelBtn.textContent = "Batal";
+    cancelBtn.onclick = () => {
+      setModalInput(false);
+      overlay.classList.add("hidden");
+    };
+    box.appendChild(cancelBtn);
+  }
 
   overlay.classList.remove("hidden");
 }
@@ -896,7 +994,7 @@ function triggerDeath(reason) {
 
   const restartBtn = document.createElement("button");
   restartBtn.className = "choice-btn";
-  restartBtn.textContent = "🔄 Mulai Kehidupan Baru (Custom Karakter)";
+  restartBtn.textContent = "➕ Tambah Kehidupan Baru";
   restartBtn.onclick = () => {
     overlay.classList.add("hidden");
     openNamePrompt(false);
@@ -909,6 +1007,8 @@ if (loadGame()) {
   renderSavedTimeline();
   updateUI();
 } else {
-  startNewLife();
+  saveGame();
+  renderSavedTimeline();
+  updateUI();
   openNamePrompt(true);
 }
