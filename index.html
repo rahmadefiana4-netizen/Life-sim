@@ -56,11 +56,16 @@
         </div>
       </div>
 
-      <div class="action-nav" style="grid-template-columns: repeat(4, 1fr); gap: 7px;">
-        <button class="nav-btn" onclick="openActivityModal()">⚡ Aktivitas</button>
-        <button class="nav-btn" onclick="openFamilyModal()">👨‍👩‍👧 Keluarga</button>
-        <button class="age-btn" id="btn-age" onclick="ageUp()">+ Umur</button>
-        <button class="nav-btn" onclick="openCareerModal()">💼 Karier</button>
+      <div class="action-nav action-grid-main">
+        <button type="button" class="nav-btn" onclick="openActivityModal()">⚡ Aktivitas</button>
+        <button type="button" class="nav-btn" onclick="openFamilyModal()">👨‍👩‍👧 Ortu</button>
+        <button type="button" class="nav-btn" onclick="openPartnerModal()">💞 Pasangan</button>
+        <button type="button" class="nav-btn" onclick="openChildrenModal()">👶 Anak</button>
+      </div>
+
+      <div class="action-nav action-grid-sub">
+        <button type="button" class="nav-btn" onclick="openCareerModal()">💼 Karier</button>
+        <button type="button" class="age-btn" id="btn-age" onclick="ageUp()">+ Umur</button>
       </div>
     </section>
 
