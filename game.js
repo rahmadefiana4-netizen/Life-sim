@@ -4,6 +4,14 @@ const MOM_NAMES = ["Siti Rahmawati", "Ratna Sari", "Wulan Anggraini", "Dewi Lest
 const MAX_AGE = 150;
 const MIN_MONEY_BOND = 65;
 
+// Acuan UMR/UMP DKI Jakarta bulanan (ubah angka ini jika ingin menyesuaikan nilai terbaru)
+const JAKARTA_UMR_MONTHLY = 5396761;
+const PART_TIME_RATIO = 0.4; // ~40% beban kerja dibanding full-time bulanan
+
+function calcPartTimeAnnualSalary(ratio = PART_TIME_RATIO) {
+  return Math.round((JAKARTA_UMR_MONTHLY * ratio * 12) / 1000) * 1000;
+}
+
 const WEALTH_TIERS = [
   {
     key: "pas-pasan",
@@ -37,6 +45,7 @@ let state = {
   money: 0,
   job: "Bayi",
   salary: 0,
+  isPartTime: false,
   health: 85,
   happy: 80,
   smart: 55,
@@ -122,6 +131,32 @@ const RANDOM_EVENTS = [
           if (s.family.father.alive) s.family.father.bond += 4;
           if (s.family.mother.alive) s.family.mother.bond += 4;
           return "Kamu tetap di kelas dan paham materi ujian minggu depan.";
+        }
+      }
+    ]
+  },
+  {
+    minAge: 14,
+    maxAge: 19,
+    title: "Shift Malam Ramai Pelanggan",
+    desc: "Tempat kerjamu lagi penuh banget pas jam pulang kantor di Jakarta. Pelanggan pada minta cepat.",
+    choices: [
+      {
+        text: "Tetap sigap & ramah sampai tutup",
+        /** @param {any} s */
+        effect: (s) => {
+          s.money += 150000;
+          s.happy += 5;
+          s.health -= 4;
+          return "Kamu berhasil melayani pelanggan dengan baik dan dapat tip tambahan Rp 150.000!";
+        }
+      },
+      {
+        text: "Kerja standar saja biar nggak kecapekan",
+        /** @param {any} s */
+        effect: (s) => {
+          s.health += 2;
+          return "Shift berjalan normal dan tenagamu tetap terjaga.";
         }
       }
     ]
@@ -238,10 +273,57 @@ const RANDOM_EVENTS = [
 ];
 
 const JOBS = [
-  { title: "Barista Paruh Waktu", minAge: 17, minSmart: 30, salary: 36000000 },
-  { title: "Admin Online Shop", minAge: 18, minSmart: 45, salary: 54000000 },
-  { title: "Staff IT / Web Developer", minAge: 21, minSmart: 70, salary: 108000000 },
-  { title: "Manajer Proyek", minAge: 25, minSmart: 85, salary: 180000000 }
+  // Part-Time mulai umur 14 tahun (acuan UMR DKI Jakarta)
+  {
+    title: "Kasir Part-Time",
+    isPartTime: true,
+    minAge: 14,
+    minSmart: 20,
+    salary: calcPartTimeAnnualSalary(0.38)
+  },
+  {
+    title: "Waiters Part-Time",
+    isPartTime: true,
+    minAge: 14,
+    minSmart: 25,
+    salary: calcPartTimeAnnualSalary(0.4)
+  },
+  {
+    title: "Barista Part-Time",
+    isPartTime: true,
+    minAge: 14,
+    minSmart: 35,
+    salary: calcPartTimeAnnualSalary(0.44)
+  },
+  // Full-Time mulai umur 17 tahun ke atas
+  {
+    title: "Barista Penuh Waktu",
+    isPartTime: false,
+    minAge: 17,
+    minSmart: 35,
+    salary: JAKARTA_UMR_MONTHLY * 12
+  },
+  {
+    title: "Admin Online Shop",
+    isPartTime: false,
+    minAge: 18,
+    minSmart: 45,
+    salary: Math.round((JAKARTA_UMR_MONTHLY * 1.15 * 12) / 1000) * 1000
+  },
+  {
+    title: "Staff IT / Web Developer",
+    isPartTime: false,
+    minAge: 21,
+    minSmart: 70,
+    salary: Math.round((JAKARTA_UMR_MONTHLY * 1.8 * 12) / 1000) * 1000
+  },
+  {
+    title: "Manajer Proyek",
+    isPartTime: false,
+    minAge: 25,
+    minSmart: 85,
+    salary: Math.round((JAKARTA_UMR_MONTHLY * 2.8 * 12) / 1000) * 1000
+  }
 ];
 
 function formatRupiah(num) {
@@ -282,8 +364,8 @@ function startNewLife(customName = "") {
   const dadName = pickRandom(DAD_NAMES);
   const momName = pickRandom(MOM_NAMES);
 
-  const initialBondDad = Math.floor(Math.random() * 26) + 55; // 55-80%
-  const initialBondMom = Math.floor(Math.random() * 26) + 60; // 60-85%
+  const initialBondDad = Math.floor(Math.random() * 26) + 55;
+  const initialBondMom = Math.floor(Math.random() * 26) + 60;
 
   state = {
     name: chosenName,
@@ -291,6 +373,7 @@ function startNewLife(customName = "") {
     money: 0,
     job: "Bayi",
     salary: 0,
+    isPartTime: false,
     health: Math.floor(Math.random() * 20) + 80,
     happy: Math.floor(Math.random() * 20) + 80,
     smart: Math.floor(Math.random() * 40) + 45,
@@ -403,7 +486,7 @@ function ageUp() {
   state.family.father.askedThisYear = false;
   state.family.mother.askedThisYear = false;
 
-  // Perubahan fase pendidikan & pensiun otomatis
+  // Perubahan fase pendidikan & pensiun otomatis bila belum bekerja
   if (state.age === 6 && state.salary === 0) state.job = "Pelajar SD";
   if (state.age === 12 && state.salary === 0) state.job = "Pelajar SMP";
   if (state.age === 15 && state.salary === 0) state.job = "Pelajar SMA";
@@ -411,14 +494,21 @@ function ageUp() {
   if (state.age === 65 && state.salary > 0) {
     state.job = "Pensiunan";
     state.salary = 0;
+    state.isPartTime = false;
     addLog("Kamu memasuki masa pensiun dan menikmati hari tua.");
   }
 
-  // Gaji & biaya hidup tahunan
+  // Pendapatan kerja atau biaya hidup tahunan
   if (state.salary > 0) {
     const netIncome = Math.floor(state.salary * 0.7);
     state.money += netIncome;
-    addLog(`Kamu menerima gaji bersih tahunan sebesar ${formatRupiah(netIncome)} sebagai ${state.job}.`);
+    addLog(`Kamu menerima penghasilan bersih tahunan sebesar ${formatRupiah(netIncome)} sebagai ${state.job}.`);
+
+    if (state.isPartTime) {
+      state.happy -= 3;
+      state.health -= 2;
+      addLog("Membagi waktu kerja part-time bikin tenagamu sedikit terkuras.");
+    }
   } else if (state.age >= 18) {
     state.money -= 6000000;
     addLog("Biaya hidup tahunan menguras tabunganmu sebesar Rp 6.000.000.");
@@ -451,7 +541,6 @@ function ageUp() {
     state.health -= state.health >= 80 ? 4 : 10;
   }
 
-  // Cek kondisi meninggal
   if (state.health <= 0) {
     triggerDeath(
       state.age < 40
@@ -466,7 +555,6 @@ function ageUp() {
     return;
   }
 
-  // Peluang muncul Random Event (68%)
   const eligible = RANDOM_EVENTS.filter((e) => state.age >= e.minAge && state.age <= e.maxAge);
   if (eligible.length > 0 && Math.random() < 0.68) {
     const chosenEvent = pickRandom(eligible);
@@ -563,7 +651,7 @@ function openFamilyModal() {
         return;
       }
 
-      const multiplier = 0.7 + Math.random() * 0.6; // 0.7x - 1.3x dari basis ekonomi keluarga
+      const multiplier = 0.7 + Math.random() * 0.6;
       const amount = Math.round((f.allowanceBase * multiplier) / 1000) * 1000;
       p.askedThisYear = true;
       p.bond = clamp(p.bond - 3);
@@ -653,7 +741,75 @@ function openCareerModal() {
   if (!state.alive) return;
   setModalInput(false);
   const overlay = document.getElementById("modal-overlay");
-  document.getElementById("modal-title").textContent = "💼 Lowongan Pekerjaan";
+  document.getElementById("modal-title").textContent = "💼 Lowongan & Part-Time (Jakarta)";
   document.getElementById("modal-desc").textContent =
-    state.age < 17
-      ? "Kamu masih t
+    state.age < 14
+      ? "Part-time baru terbuka mulai umur 14 tahun (Kasir, Waiters, Barista)."
+      : `Acuan UMR DKI Jakarta: ${formatRupiah(JAKARTA_UMR_MONTHLY)}/bln. Pilih pekerjaan sesuai umur & kecerdasan:`;
+  const box = document.getElementById("modal-choices");
+  box.innerHTML = "";
+
+  if (state.age >= 14) {
+    JOBS.forEach((job) => {
+      const estMonthly = Math.round(job.salary / 12);
+      const tag = job.isPartTime ? "Part-Time" : "Full-Time";
+      const btn = document.createElement("button");
+      btn.className = "choice-btn";
+      btn.textContent = `${job.title} [${tag}] (~${formatRupiah(estMonthly)}/bln • Min. ${job.minAge}thn & Cerdas ${job.minSmart}%)`;
+      btn.onclick = () => {
+        if (state.age < job.minAge || state.smart < job.minSmart) {
+          addLog(`Lamaranmu sebagai ${job.title} ditolak karena belum memenuhi syarat umur/kecerdasan.`);
+        } else {
+          state.job = job.title;
+          state.salary = job.salary;
+          state.isPartTime = Boolean(job.isPartTime);
+          addLog(
+            `Selamat! Kamu diterima sebagai ${job.title} (${tag}) dengan acuan UMR DKI Jakarta.`
+          );
+        }
+        overlay.classList.add("hidden");
+        updateUI();
+      };
+      box.appendChild(btn);
+    });
+  }
+
+  const close = document.createElement("button");
+  close.className = "choice-btn close-btn";
+  close.textContent = "Tutup";
+  close.onclick = () => overlay.classList.add("hidden");
+  box.appendChild(close);
+
+  overlay.classList.remove("hidden");
+}
+
+function triggerDeath(reason) {
+  state.alive = false;
+  state.health = 0;
+  state.causeOfDeath = reason;
+  updateUI();
+  addLog(
+    `RIP ${state.name}. Berpulang pada umur ${state.age} tahun (${reason}). Saldo akhir: ${formatRupiah(state.money)}.`
+  );
+
+  setModalInput(false);
+  const overlay = document.getElementById("modal-overlay");
+  document.getElementById("modal-title").textContent = "🪦 Akhir Perjalanan";
+  document.getElementById("modal-desc").textContent =
+    `${state.name} berpulang di usia ${state.age}/${MAX_AGE} tahun.\nPenyebab: ${reason}.\nPekerjaan terakhir: ${state.job} • Saldo: ${formatRupiah(state.money)}.`;
+  const box = document.getElementById("modal-choices");
+  box.innerHTML = "";
+
+  const restartBtn = document.createElement("button");
+  restartBtn.className = "choice-btn";
+  restartBtn.textContent = "🔄 Mulai Kehidupan Baru (Custom Nama)";
+  restartBtn.onclick = () => {
+    overlay.classList.add("hidden");
+    openNamePrompt(false);
+  };
+  box.appendChild(restartBtn);
+  overlay.classList.remove("hidden");
+}
+
+startNewLife();
+openNamePrompt(true);
