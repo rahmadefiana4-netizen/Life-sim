@@ -181,14 +181,14 @@ body {
 .bottom-panel {
   background: var(--bg-surface);
   border-top: 1px solid var(--border-subtle);
-  padding: 12px 14px 14px;
+  padding: 11px 14px 13px;
 }
 
 .stats-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 8px 12px;
-  margin-bottom: 12px;
+  gap: 7px 12px;
+  margin-bottom: 10px;
 }
 
 .stat-header {
@@ -197,7 +197,7 @@ body {
   font-size: 11.5px;
   font-weight: 600;
   color: var(--text-secondary);
-  margin-bottom: 4px;
+  margin-bottom: 3px;
 }
 
 .stat-header span:last-child {
@@ -227,12 +227,21 @@ body {
   gap: 7px;
 }
 
+.action-grid-main {
+  grid-template-columns: repeat(4, 1fr);
+  margin-bottom: 7px;
+}
+
+.action-grid-sub {
+  grid-template-columns: 1fr 1.35fr;
+}
+
 .nav-btn,
 .age-btn {
   border: 1px solid var(--border-subtle);
-  border-radius: 12px;
-  padding: 11px 6px;
-  font-size: 12px;
+  border-radius: 11px;
+  padding: 9px 6px;
+  font-size: 11.5px;
   font-weight: 700;
   cursor: pointer;
   transition: transform 0.12s ease, background 0.15s ease, filter 0.15s ease;
