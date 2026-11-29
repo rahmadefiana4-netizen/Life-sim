@@ -8,7 +8,7 @@
 </head>
 <body>
   <div class="app-container">
-    <!-- Top Header: Profil & Saldo -->
+    <!-- Top Header: Profil, Saldo & Reset -->
     <header class="top-bar">
       <div class="profile-info">
         <div class="avatar" id="avatar">👶</div>
@@ -17,9 +17,18 @@
           <p id="char-job">Bayi • Umur 0/150 Thn</p>
         </div>
       </div>
-      <div class="money-box">
-        <span class="label">Saldo</span>
-        <strong id="char-money">Rp 0</strong>
+      <div style="display: flex; align-items: center; gap: 6px; flex-shrink: 0;">
+        <div class="money-box">
+          <span class="label">Saldo</span>
+          <strong id="char-money">Rp 0</strong>
+        </div>
+        <button
+          onclick="confirmRestartLife()"
+          title="Mulai Kehidupan Baru"
+          style="background: rgba(15, 23, 42, 0.55); border: 1px solid rgba(255, 255, 255, 0.16); color: #f1f5f9; border-radius: 10px; padding: 8px 9px; font-size: 13px; cursor: pointer;"
+        >
+          🔄
+        </button>
       </div>
     </header>
 
