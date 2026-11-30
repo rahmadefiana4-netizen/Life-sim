@@ -690,7 +690,7 @@ function updateUI() {
 
   document.getElementById("avatar").textContent = getAvatar();
   document.getElementById("char-name").textContent = state.name;
-  document.getElementById("char-job").textContent = `${state.job} • Umur ${state.age}/${MAX_AGE} Thn`;
+  document.getElementById("char-job").textContent = `${state.job} • Umur ${state.age} Tahun`;
   document.getElementById("char-money").textContent = formatRupiah(state.money);
 
   ["health", "happy", "smart", "looks"].forEach((stat) => {
