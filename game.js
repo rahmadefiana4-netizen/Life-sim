@@ -25,8 +25,8 @@ const PART_TIME_RATIO = 0.4;
 // Acuan take home pay bulanan Anggota DPR RI setelah evaluasi & pemangkasan tunjangan
 const DPR_TAKE_HOME_MONTHLY = 65595730;
 
-const KONGLOMERAT_MIN_ASK = 11750000;
-const KONGLOMERAT_MAX_ASK = 32999999;
+const KONGLOMERAT_MIN_ASK = 19980000;
+const KONGLOMERAT_MAX_ASK = 35999000;
 const ADOPT_FEE_STANDARD = 5000000;
 const ADOPT_FEE_WEALTHY = 2500000;
 
